@@ -32,7 +32,6 @@ def main():
         raise RuntimeError("no choices in response")
 
     print("Logs from your program will appear here!", file=sys.stderr)
-    print(chat.choices)
     print(chat.choices[0].message.content)
 
 
