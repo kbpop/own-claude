@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 from openai import OpenAI
 
@@ -52,8 +53,8 @@ def main():
 
     print("Logs from your program will appear here!", file=sys.stderr)
     print(chat.choices[0].message.content)
-
-    print(chat)
+    pretty_json = json.dumps(chat, indent=4)
+    print(pretty_json)
 
 
 if __name__ == "__main__":
