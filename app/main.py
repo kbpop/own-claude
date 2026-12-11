@@ -52,7 +52,7 @@ def main():
 
     print("Logs from your program will appear here!", file=sys.stderr)
     print(chat.choices[0].message.content)
-    print(chat)
+    print(chat.choices[0])
 
 
 if __name__ == "__main__":
