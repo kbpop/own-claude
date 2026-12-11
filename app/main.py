@@ -52,8 +52,11 @@ def main():
 
     print("Logs from your program will appear here!", file=sys.stderr)
     print(chat.choices[0].message.content)
-    print(chat.choices[0].message.tool_calls)
 
+    if((tool_calls := chat.choices[0].message.get("tool_calls")) == None):
+        return
+    
+    print(tool_calls)
 
 if __name__ == "__main__":
     main()
