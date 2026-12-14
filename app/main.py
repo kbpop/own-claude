@@ -48,7 +48,7 @@ def main():
       # execute tool call
       tool.exec_tool()
     else:
-      print(chat.choices[0].message)
+      print(chat.choices[0].message.content)
 
 if __name__ == "__main__":
     main()
