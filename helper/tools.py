@@ -15,7 +15,7 @@ class ToolCall:
         print("This is my tool")
         print(self)
 
-        if self.name is "Read":
+        if self.name == "Read":
           print("Would execute Read here")
 
 
