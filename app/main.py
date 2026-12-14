@@ -63,8 +63,8 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
     # print(chat.choices[0].message.tool_calls)
 
-    if("tool_calls" in chat.choices[0].message):
-      print("There is a tool call here")
+    if hasattr(chat.choices[0].message, 'tool_calls'):
+      print(chat.choices[0].message.tool_calls)
 
     # print(chat.choices[0].message["tool_calls"])
 
