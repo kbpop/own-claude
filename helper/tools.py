@@ -16,7 +16,13 @@ class ToolCall:
         print(self)
 
         if self.name == "Read":
-          print("Would execute Read here")
+
+          if "file_path" not in self.args:
+            raise ValueError("Missing the file path for a read tool call")
+
+          with open(self.args["file_path"], "r") as file:
+            content = file.read()
+            print(content)
 
 
 
