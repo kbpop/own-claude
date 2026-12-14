@@ -1,10 +1,10 @@
 import argparse
 import os
 import sys
-from dataclasses import dataclass
-from collections.abc import Callable
+
 
 from openai import OpenAI
+from tools import READ_TOOL, ToolCall
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
@@ -15,30 +15,8 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
 # Tools TODO: Move the tool calls outside of this file
-READ_TOOL = {
-  "type": "function",
-  "function": {
-    "name": "Read",
-    "description": "Read and return the contents of a file",
-    "parameters": {
-      "type": "object",
-      "properties": {
-        "file_path": {
-          "type": "string",
-          "description": "The path to the file to read"
-        }
-      },
-      "required": ["file_path"]
-    }
-  }
-}
 
-@dataclass(frozen=True)
-class ToolCall:
-    id: int
-    type: str # not sure if this is relevant for this 
-    func: Callable
-    
+   
 
 def main():
     p = argparse.ArgumentParser()
@@ -66,16 +44,15 @@ def main():
       tool_calls_raw = chat.choices[0].message.tool_calls[0]
 
       # Create tool call
-      tool_call = ToolCall(
+      tool= ToolCall(
           id=tool_calls_raw.id,
-          func=tool_calls_raw.function,
-          type=tool_calls_raw.type
+          name=tool_calls_raw.function.name,
+          type=tool_calls_raw.type,
+          args=tool_calls_raw.function.arguments,
           )
 
       # execute tool call
-      print("my tool:")
-      print(tool_call)
-      tool_call.func()
+      tool.exec_tool()
 
     # print(chat.choices[0].message["tool_calls"])
 
