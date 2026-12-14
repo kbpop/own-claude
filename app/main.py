@@ -63,11 +63,11 @@ def main():
 
     if hasattr(chat.choices[0].message, 'tool_calls'):
       print(chat.choices[0].message.tool_calls)
-      tool_calls_raw = chat.choices[0].message.tool_calls
+      tool_calls_raw = chat.choices[0].message.tool_calls[0]
 
       # Create tool call
       tool_call = ToolCall(
-          id=tool_calls_raw["id"],
+          id=tool_calls_raw.id,
           func=tool_calls_raw.function,
           type=tool_calls_raw.type
           )
