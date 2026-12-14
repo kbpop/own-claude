@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+import json
 
 
 from openai import OpenAI
@@ -48,8 +49,8 @@ def main():
           id=tool_calls_raw.id,
           name=tool_calls_raw.function.name,
           type=tool_calls_raw.type,
-          args=tool_calls_raw.function.arguments,
-          )
+          args=json.loads(tool_calls_raw.function.arguments),
+        )
 
       # execute tool call
       tool.exec_tool()

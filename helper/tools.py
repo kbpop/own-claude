@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from collections.abc import Callable
 
+######################## Tool Class ################################
+
 @dataclass(frozen=True)
 class ToolCall:
     id: int
@@ -13,6 +15,12 @@ class ToolCall:
         print("This is my tool")
         print(self)
 
+        if self.name is "Read":
+          print("Would execute Read here")
+
+
+
+######################## Advertise Tool ########################
 
 READ_TOOL = {
   "type": "function",
