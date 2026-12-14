@@ -34,7 +34,7 @@ def main():
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
 
-    if getattr(chat.choices[0].message, 'tool_calls'):
+    if getattr(chat.choices[0].message, 'tool_calls', None):
       tool_calls_raw = chat.choices[0].message.tool_calls[0]
 
       # Create tool call
