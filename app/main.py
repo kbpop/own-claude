@@ -15,10 +15,6 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 # CodeCrafters sets OPENROUTER_MODEL to anthropic/claude-haiku-4.5 when it runs your tests. Locally, you can set it to any model.
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
-# Tools TODO: Move the tool calls outside of this file
-
-   
-
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
@@ -41,11 +37,10 @@ def main():
     print("Logs from your program will appear here!", file=sys.stderr)
 
     if hasattr(chat.choices[0].message, 'tool_calls'):
-      print(chat.choices[0].message.tool_calls)
       tool_calls_raw = chat.choices[0].message.tool_calls[0]
 
       # Create tool call
-      tool= ToolCall(
+      tool = ToolCall(
           id=tool_calls_raw.id,
           name=tool_calls_raw.function.name,
           type=tool_calls_raw.type,
@@ -54,8 +49,8 @@ def main():
 
       # execute tool call
       tool.exec_tool()
-
-    # print(chat.choices[0].message["tool_calls"])
+    else:
+      print(chat.choices[0].message)
 
 if __name__ == "__main__":
     main()

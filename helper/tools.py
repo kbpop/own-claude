@@ -25,7 +25,6 @@ class ToolCall:
             print(content)
 
 
-
 ######################## Advertise Tool ########################
 
 READ_TOOL = {
