@@ -67,7 +67,7 @@ def main():
 
       # Create tool call
       tool_call = ToolCall(
-          id=tool_calls_raw.id,
+          id=tool_calls_raw["id"],
           func=tool_calls_raw.function,
           type=tool_calls_raw.type
           )
