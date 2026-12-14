@@ -75,6 +75,7 @@ def main():
       # execute tool call
       print("my tool:")
       print(tool_call)
+      tool_call.func()
 
     # print(chat.choices[0].message["tool_calls"])
 
