@@ -4,7 +4,7 @@ import sys
 
 
 from openai import OpenAI
-from tools import READ_TOOL, ToolCall
+from helper.tools import READ_TOOL, ToolCall
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
