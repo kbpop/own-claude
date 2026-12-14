@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+from dataclasses import dataclass
 
 from openai import OpenAI
 
@@ -12,7 +13,7 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 # CodeCrafters sets OPENROUTER_MODEL to anthropic/claude-haiku-4.5 when it runs your tests. Locally, you can set it to any model.
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
-
+# Tools TODO: Move the tool calls outside of this file
 READ_TOOL = {
   "type": "function",
   "function": {
@@ -30,6 +31,15 @@ READ_TOOL = {
     }
   }
 }
+
+@dataclass(frozen=True)
+class ToolCall:
+    id: int
+    type: str # not sure if this is relevant for this 
+    args: any
+    func_name: str
+
+    
 
 def main():
     p = argparse.ArgumentParser()
