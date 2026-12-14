@@ -2,6 +2,7 @@ import argparse
 import os
 import sys
 from dataclasses import dataclass
+from collections.abc import Callable
 
 from openai import OpenAI
 
@@ -36,7 +37,7 @@ READ_TOOL = {
 class ToolCall:
     id: int
     type: str # not sure if this is relevant for this 
-    func: any
+    func: Callable
     
 
 def main():
@@ -72,6 +73,7 @@ def main():
           )
 
       # execute tool call
+      print("my tool:")
       print(tool_call)
 
     # print(chat.choices[0].message["tool_calls"])
