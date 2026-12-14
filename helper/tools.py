@@ -12,11 +12,7 @@ class ToolCall:
     args: any
 
     def exec_tool(self):
-        print("This is my tool")
-        print(self)
-
         if self.name == "Read":
-
           if "file_path" not in self.args:
             raise ValueError("Missing the file path for a read tool call")
 
