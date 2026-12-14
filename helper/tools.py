@@ -20,7 +20,6 @@ class ToolCall:
             content = file.read()
             print(content)
 
-
 ######################## Advertise Tool ########################
 
 READ_TOOL = {
