@@ -38,7 +38,6 @@ class ToolCall:
     type: str # not sure if this is relevant for this 
     args: any
     func_name: str
-
     
 
 def main():
@@ -61,10 +60,20 @@ def main():
         raise RuntimeError("no choices in response")
 
     print("Logs from your program will appear here!", file=sys.stderr)
-    # print(chat.choices[0].message.tool_calls)
 
     if hasattr(chat.choices[0].message, 'tool_calls'):
       print(chat.choices[0].message.tool_calls)
+      tool_calls_raw = chat.choices[0].message.tool_calls
+
+      # Create tool call
+      tool_call = ToolCall(
+          id=tool_calls_raw.id,
+          func=tool_calls_raw.function,
+          type=tool_calls_raw.type
+          )
+
+      # execute tool call
+      print(tool_call)
 
     # print(chat.choices[0].message["tool_calls"])
 
