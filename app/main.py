@@ -36,8 +36,7 @@ READ_TOOL = {
 class ToolCall:
     id: int
     type: str # not sure if this is relevant for this 
-    args: any
-    func_name: str
+    func: any
     
 
 def main():
