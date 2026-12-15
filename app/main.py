@@ -1,10 +1,9 @@
 import argparse
-import os
-import sys
 import json
-
+import os
 
 from openai import OpenAI
+
 from helper.tools import READ_TOOL, ToolCall
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.

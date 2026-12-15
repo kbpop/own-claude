@@ -4,5 +4,28 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "openai>=2.15.0",
-    "pytest>=9.2.0",
 ]
+
+[dependency-groups]
+test = [
+    "pytest>=9.0",
+]
+lint = [
+    "ruff",
+    "mypy",
+]
+
+[tool.ruff]
+line-length = 80
+
+[tool.ruff.lint]
+extend-select = [
+  "UP",  # pyupgrade
+  "D",   # pydocstyle
+]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+pretty = true
