@@ -46,7 +46,6 @@ def main() -> None:
 
     if chat.choices[0].message.tool_calls:
         for tool_calls_raw in chat.choices[0].message.tool_calls:
-
             if isinstance(tool_calls_raw, ChatCompletionMessageFunctionToolCall):
                 # Create tool call
                 tool = ToolCall(
@@ -57,7 +56,8 @@ def main() -> None:
                 )
 
                 # execute tool call
-                exec_tool(tool)
+                res = exec_tool(tool)
+                print(res)
     else:
         print(chat.choices[0].message.content)
 
