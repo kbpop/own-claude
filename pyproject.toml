@@ -16,13 +16,23 @@ lint = [
 ]
 
 [tool.ruff]
-line-length = 80
+line-length = 100
 
 [tool.ruff.lint]
 extend-select = [
-  "UP",  # pyupgrade
-  "D",   # pydocstyle
-]
+    "E", 
+    "W", 
+    "F", 
+    "I", 
+    "B", 
+    "UP", 
+    "SIM", 
+    "RUF", 
+    "D",
+    "TC",  
+    "PYI",
+    "ANN",
+    ]
 
 [tool.mypy]
 python_version = "3.14"
