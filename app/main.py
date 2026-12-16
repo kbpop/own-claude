@@ -7,7 +7,7 @@ import os
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageFunctionToolCall
 
-from helper.tools import READ_TOOL, ToolCall
+from helper.tools import READ_TOOL, ToolCall, exec_tool
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
@@ -46,19 +46,18 @@ def main() -> None:
 
     if chat.choices[0].message.tool_calls:
         for tool_calls_raw in chat.choices[0].message.tool_calls:
-          tool_calls_raw = [0]
 
-          if isinstance(tool_calls_raw, ChatCompletionMessageFunctionToolCall):
-              # Create tool call
-              tool = ToolCall(
-                  id=tool_calls_raw.id,
-                  name=tool_calls_raw.function.name,
-                  type=tool_calls_raw.type,
-                  args=json.loads(tool_calls_raw.function.arguments),
-              )
+            if isinstance(tool_calls_raw, ChatCompletionMessageFunctionToolCall):
+                # Create tool call
+                tool = ToolCall(
+                    id=tool_calls_raw.id,
+                    name=tool_calls_raw.function.name,
+                    type=tool_calls_raw.type,
+                    args=json.loads(tool_calls_raw.function.arguments),
+                )
 
-              # execute tool call
-              tool.exec_tool()
+                # execute tool call
+                exec_tool(tool)
     else:
         print(chat.choices[0].message.content)
 

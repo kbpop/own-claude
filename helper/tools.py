@@ -1,11 +1,14 @@
 """Tool call Implementation."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, Callable
+from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from openai.types.chat import ChatCompletionFunctionToolParam
 
 
@@ -48,17 +51,17 @@ class ToolCall:
     type: str  # not sure if this is relevant for this
     args: dict[str, Any]
 
-def read_file(filepath: str):
-  """Plain Read File."""
-  return Path(filepath).read_text(encoding="utf-8")
 
-TOOLS: dict[str, Callable[..., str]] = {
-  READ_TOOL_STR: read_file
-}
+def read_file(filepath: str) -> str:
+    """Plain Read File."""
+    return Path(filepath).read_text(encoding="utf-8")
+
+
+TOOLS: dict[str, Callable[..., str]] = {READ_TOOL_STR: read_file}
+
 
 def exec_tool(call: ToolCall) -> str:
-        """Execute the tool for current."""
-        if func:= TOOLS.get(call.name) is None:
-          raise ValueError(f"Unknown Tool {call.name}")
-        return func(**call.args)
-
+    """Execute the tool for current."""
+    if (func := TOOLS.get(call.name)) is None:
+        raise ValueError(f"Unknown Tool {call.name}")
+    return func(**call.args)
