@@ -29,7 +29,7 @@ def main() -> None:
     if not API_KEY:
         raise RuntimeError(
             "OPENROUTER_API_KEY is not set."
-            "CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`."
+            " CodeCrafters sets it when you run `codecrafters test` or `codecrafters submit`."
             "To run your program directly, set it to your own OpenRouter key."
         )
 
@@ -41,25 +41,26 @@ def main() -> None:
         tools=[READ_TOOL],
     )
 
-    if not chat.choices or len(chat.choices) == 0:
+    if not chat.choices:
         raise RuntimeError("no choices in response")
 
     if chat.choices[0].message.tool_calls:
-        tool_calls_raw = chat.choices[0].message.tool_calls[0]
+        for tool_calls_raw in chat.choices[0].message.tool_calls:
+          tool_calls_raw = [0]
 
-        if isinstance(tool_calls_raw, ChatCompletionMessageFunctionToolCall):
-            # Create tool call
-            tool = ToolCall(
-                id=tool_calls_raw.id,
-                name=tool_calls_raw.function.name,
-                type=tool_calls_raw.type,
-                args=json.loads(tool_calls_raw.function.arguments),
-            )
+          if isinstance(tool_calls_raw, ChatCompletionMessageFunctionToolCall):
+              # Create tool call
+              tool = ToolCall(
+                  id=tool_calls_raw.id,
+                  name=tool_calls_raw.function.name,
+                  type=tool_calls_raw.type,
+                  args=json.loads(tool_calls_raw.function.arguments),
+              )
 
-            # execute tool call
-            tool.exec_tool()
-        else:
-            print(chat.choices[0].message.content)
+              # execute tool call
+              tool.exec_tool()
+    else:
+        print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":

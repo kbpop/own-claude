@@ -1,39 +1,21 @@
 """Tool call Implementation."""
+from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, Callable
 
 if TYPE_CHECKING:
     from openai.types.chat import ChatCompletionFunctionToolParam
 
-######################## Tool Class ###########################
+
+######################## Const ########################
 
 FUNCTION_TYPE: Literal["function"] = "function"
 READ_TOOL_STR = "Read"
 READ_TOOL_DESC = "Read and return the contents of a file"
 
-
-@dataclass(frozen=True)
-class ToolCall:
-    """Container for all the Tools."""
-
-    id: str
-    name: str
-    type: str  # not sure if this is relevant for this
-    args: dict[str, Any]
-
-    def exec_tool(self) -> None:
-        """Execute the tool for current."""
-        if self.name == READ_TOOL_STR:
-            if "file_path" not in self.args:
-                raise ValueError("Missing the file path for a read tool call")
-
-            with open(self.args["file_path"]) as file:
-                content = file.read()
-                print(content)
-
-
-######################## Custom Tool Calls ########################
+######################## Custom Tool Calls Request ########################
 
 READ_TOOL: ChatCompletionFunctionToolParam = {
     "type": FUNCTION_TYPE,
@@ -52,3 +34,31 @@ READ_TOOL: ChatCompletionFunctionToolParam = {
         },
     },
 }
+
+
+######################## Tool Class Response ###########################
+
+
+@dataclass(frozen=True, slots=True)
+class ToolCall:
+    """Container for all the Tools."""
+
+    id: str
+    name: str
+    type: str  # not sure if this is relevant for this
+    args: dict[str, Any]
+
+def read_file(filepath: str):
+  """Plain Read File."""
+  return Path(filepath).read_text(encoding="utf-8")
+
+TOOLS: dict[str, Callable[..., str]] = {
+  READ_TOOL_STR: read_file
+}
+
+def exec_tool(call: ToolCall) -> str:
+        """Execute the tool for current."""
+        if func:= TOOLS.get(call.name) is None:
+          raise ValueError(f"Unknown Tool {call.name}")
+        return func(**call.args)
+

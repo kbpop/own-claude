@@ -17,6 +17,7 @@ lint = [
 
 [tool.ruff]
 line-length = 100
+exclude = ["app/lsp_client.py"]
 
 [tool.ruff.lint]
 extend-select = [
@@ -34,8 +35,10 @@ extend-select = [
     "ANN",
     ]
 
+
 [tool.mypy]
 python_version = "3.14"
 strict = true
 warn_unreachable = true
 pretty = true
+exclude = ["app/lsp_client.py"]
