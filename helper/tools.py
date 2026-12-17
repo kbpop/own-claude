@@ -52,8 +52,9 @@ class ToolCall:
     args: dict[str, Any]
 
 
-def read_file(filepath: str) -> str:
+def read_file(args: dict[str, Any]) -> str:
     """Plain Read File."""
+    filepath = args["file_path"]
     return Path(filepath).read_text(encoding="utf-8")
 
 
