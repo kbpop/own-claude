@@ -5,3 +5,40 @@ requires-python = ">=3.14"
 dependencies = [
     "openai>=2.15.0",
 ]
+
+[dependency-groups]
+test = [
+    "pytest>=9.0",
+]
+lint = [
+    "ruff",
+    "mypy",
+]
+
+[tool.ruff]
+line-length = 100
+exclude = ["app/lsp_client.py"]
+
+[tool.ruff.lint]
+extend-select = [
+    "E", 
+    "W", 
+    "F", 
+    "I", 
+    "B", 
+    "UP", 
+    "SIM", 
+    "RUF", 
+    "D",
+    "TC",  
+    "PYI",
+    "ANN",
+    ]
+
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unreachable = true
+pretty = true
+exclude = ["app/lsp_client.py"]
