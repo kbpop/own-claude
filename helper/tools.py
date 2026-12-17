@@ -48,7 +48,7 @@ class ToolCall:
 
     id: str
     name: str
-    type: str  # not sure if this is relevant for this
+    type: str
     args: dict[str, Any]
 
 

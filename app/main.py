@@ -44,8 +44,10 @@ def main() -> None:
     if not chat.choices:
         raise RuntimeError("no choices in response")
 
-    if chat.choices[0].message.tool_calls:
-        for tool_calls_raw in chat.choices[0].message.tool_calls:
+    choice = chat.choices[0]
+
+    if choice.message.tool_calls:
+        for tool_calls_raw in choice.message.tool_calls:
             if isinstance(tool_calls_raw, ChatCompletionMessageFunctionToolCall):
                 # Create tool call
                 tool = ToolCall(
@@ -59,7 +61,7 @@ def main() -> None:
                 res = exec_tool(tool)
                 print(res)
     else:
-        print(chat.choices[0].message.content)
+        print(choice.message.content)
 
 
 if __name__ == "__main__":
