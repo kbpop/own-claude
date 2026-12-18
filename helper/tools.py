@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
     from openai.types.chat import ChatCompletionFunctionToolParam
 
 
@@ -20,6 +19,7 @@ READ_TOOL_DESC = "Read and return the contents of a file"
 
 ######################## Custom Tool Calls Request ########################
 
+# Could create a generator for this
 READ_TOOL: ChatCompletionFunctionToolParam = {
     "type": FUNCTION_TYPE,
     "function": {
@@ -50,6 +50,10 @@ class ToolCall:
     name: str
     type: str
     args: dict[str, Any]
+
+    def create_response(self, content: str):
+        """Create Agent loop Response Object."""
+        return {"role": "tool", "tool_call_id": self.id, "content": content}
 
 
 def read_file(file_path: str) -> str:
