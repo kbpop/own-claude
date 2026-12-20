@@ -40,6 +40,7 @@ def _chat_completion_tool_response() -> ChatCompletion:
     choice: Choice = {"finish_reason": "tool_calls", "index": 0, "message": msg}
     return _create_chat_completion(choice)
 
+
 @singledispatch
 def _create_chat_completion(choices: list[Choice]) -> ChatCompletion:
     """Create a ChatCompletion object with the given choices."""
@@ -50,6 +51,7 @@ def _create_chat_completion(choices: list[Choice]) -> ChatCompletion:
         model="some-model",
         object="chat.completion",
     )
+
 
 @singledispatch
 def _create_chat_completion(choice: Choice) -> ChatCompletion:
@@ -98,7 +100,7 @@ def test_agent_loop_base(caplog: pytest.LogCaptureFixture) -> None:
     mock_client = MagicMock()
     mock_client.chat.completions.create.return_value = _chat_completion_base_response(CONTENT)
 
-    agent_loop(mock_client, messages, model)
+    agent_loop(client=mock_client, messages=messages, model=model, sleep_dur=0)
 
     assert CONTENT in caplog.text
 
@@ -119,9 +121,9 @@ def test_agent_loop_tool(mock_agent_exec: MagicMock, caplog: pytest.CaptureFixtu
         _chat_completion_base_response(CONTENT),
     ]
 
-    agent_loop(mock_client, messages, model)
+    agent_loop(client=mock_client, messages=messages, model=model, sleep_dur=0)
 
-    # messages layout:
+    # messages:
     # [0]=user,
     # [1]=assistant,
     # [2]=tool,

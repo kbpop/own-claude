@@ -38,7 +38,7 @@ def main() -> None:
     args = _check_env()
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
     messages = create_message_list(args.p)
-    agent_loop(client, messages, MODEL, 1)
+    agent_loop(client=client, messages=messages, model=MODEL, sleep_dur=3)
 
 
 if __name__ == "__main__":

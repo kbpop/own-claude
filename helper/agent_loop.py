@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 type MessageList = list[dict[str, str]]
 
+
 def create_message_list(content: str) -> MessageList:
     """Create t he initial message list for the agent loop."""
     return [{"role": "user", "content": content}]
@@ -50,7 +51,7 @@ def log_messages(messages: MessageList) -> None:
         logger.info(msg)
 
 
-def agent_loop(client: OpenAI, messages: MessageList, model: str, sleep_dur: int = 0) -> None:
+def agent_loop(*, client: OpenAI, messages: MessageList, model: str, sleep_dur: int = 0) -> None:
     """Run the agent loop until a final base response is received."""
     while True:
         chat = client.chat.completions.create(
