@@ -76,9 +76,9 @@ def test_agent_exec_tool(mock_exec_tool):
     data: ChatCompletionMessageFunctionToolCall = chat_completion_tool_response()
     agent_result = agent_exec(data)
 
-    assert agent_result["role"] == "tool"
-    assert agent_result["tool_call_id"] == TOOL_CALL_ID
-    assert agent_result["content"] == CONTENT
+    assert agent_result[0]["role"] == "tool"
+    assert agent_result[0]["tool_call_id"] == TOOL_CALL_ID
+    assert agent_result[0]["content"] == CONTENT
 
 
 ######################## Test Agent Loop ########################
@@ -117,10 +117,26 @@ def test_agent_loop_tool(mock_agent_exec, caplog):
 
     agent_loop(mock_client, messages, model)
 
+    # messages layout: 
+    # [0]=user, 
+    # [1]=assistant, 
+    # [2]=tool, 
+    # [3]=assistant, 
+    # [4]=tool, 
+    # [5]=assistant, 
+    # [6]=tool
+
+    assert len(messages) == 7
+
     assert CONTENT in caplog.text
 
-    for i in range(1, 4):
-        agent_result = messages[i]
-        assert agent_result["role"] == "tool"
-        assert agent_result["tool_call_id"] == TOOL_CALL_ID
-        assert agent_result["content"] == CONTENT
+    for i in range(1, len(messages), 2):
+        assistant_idx = i
+        tool_idx = i + 1
+
+        assert messages[assistant_idx]["role"] == "assistant"
+        assert messages[assistant_idx]["tool_calls"][0]["id"] == TOOL_CALL_ID
+
+        assert messages[tool_idx]["role"] == "tool"
+        assert messages[tool_idx]["tool_call_id"] == TOOL_CALL_ID
+        assert messages[tool_idx]["content"] == CONTENT

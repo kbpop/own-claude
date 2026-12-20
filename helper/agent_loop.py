@@ -22,19 +22,22 @@ def agent_exec(chat: ChatCompletionMessageFunctionToolCall) -> str | dict[str, s
     choice = chat.choices[0]  # TODO: Use the entire choice array
 
     if not choice.message.tool_calls:
-        return choice.message.content
-    else: 
-        for tool_calls_raw in choice.message.tool_calls:
-            if isinstance(tool_calls_raw, ChatCompletionMessageFunctionToolCall):
-                tool = ToolCall(
-                    id=tool_calls_raw.id,
-                    name=tool_calls_raw.function.name,
-                    type=tool_calls_raw.type,
-                    args=json.loads(tool_calls_raw.function.arguments),
-                )
-                exec_res = exec_tool(tool)
-                tool_res = tool.create_response(exec_res)
-                return tool_res
+        return choice.message.content or ""
+
+    tool_responses = []
+
+    for tool_calls_raw in choice.message.tool_calls:
+        if isinstance(tool_calls_raw, ChatCompletionMessageFunctionToolCall):
+            tool = ToolCall(
+                id=tool_calls_raw.id,
+                name=tool_calls_raw.function.name,
+                type=tool_calls_raw.type,
+                args=json.loads(tool_calls_raw.function.arguments),
+            )
+            exec_res = exec_tool(tool)
+            tool_responses.append(tool.create_response(exec_res))
+
+    return tool_responses
 
 
 def print_msgs(messages):
@@ -42,7 +45,7 @@ def print_msgs(messages):
         logging.info(msg)
 
 
-def agent_loop(client: OpenAI, messages: MessageList, model: str) -> None:
+def agent_loop(client: OpenAI, messages: MessageList, model: str, sleep_dur: int = 0) -> None:
 
     while True:
         chat = client.chat.completions.create(
@@ -63,8 +66,9 @@ def agent_loop(client: OpenAI, messages: MessageList, model: str) -> None:
             logging.info(res)
             break
         else:
-            messages.append(res)
+            messages.append(chat.choices[0].message.model_dump(exclude_none=True))
+            messages.extend(res)
             logging.info(res)
 
         print_msgs(messages)
-        time.sleep(5)
+        time.sleep(sleep_dur)
