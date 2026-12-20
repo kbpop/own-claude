@@ -1,14 +1,11 @@
 """Run Claude loop from here."""
 
 import argparse
-import json
 import os
 
 from openai import OpenAI
-from openai.types.chat import ChatCompletionMessageFunctionToolCall
 
-from helper.tools import READ_TOOL, ToolCall, exec_tool
-from helper.agent_loop import agent_exec
+from helper.agent_loop import agent_loop, create_message_list
 
 from argparse import Namespace
 
@@ -42,26 +39,8 @@ def main() -> None:
 
     args = check_env()
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
-    messages = [{"role": "user", "content": args.p}]
-
-    chat = client.chat.completions.create(
-        model=MODEL,
-        messages=messages,
-        tools=[READ_TOOL],
-    )
-
-    if not chat.choices:
-        raise RuntimeError("no choices in response")
-
-    while agent_exec(chat, messages):
-        chat = client.chat.completions.create(
-            model=MODEL,
-            messages=messages,
-            tools=[READ_TOOL],
-        )
-
-        if not chat.choices:
-            raise RuntimeError("no choices in response")
+    messages = create_message_list(args.p)
+    agent_loop(client, messages, MODEL)
 
 
 if __name__ == "__main__":

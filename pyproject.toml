@@ -42,3 +42,4 @@ strict = true
 warn_unreachable = true
 pretty = true
 exclude = ["app/lsp_client.py"]
+

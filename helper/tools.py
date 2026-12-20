@@ -39,6 +39,8 @@ READ_TOOL: ChatCompletionFunctionToolParam = {
 }
 
 
+TOOL_LIST = [READ_TOOL]
+
 ######################## Tool Class Response ###########################
 
 
