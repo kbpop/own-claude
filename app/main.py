@@ -2,12 +2,11 @@
 
 import argparse
 import os
+from argparse import Namespace
 
 from openai import OpenAI
 
 from helper.agent_loop import agent_loop, create_message_list
-
-from argparse import Namespace
 
 # CodeCrafters sets OPENROUTER_API_KEY and OPENROUTER_BASE_URL when it runs your tests.
 # To run your program locally, set OPENROUTER_API_KEY to your own OpenRouter key.
@@ -36,7 +35,6 @@ def check_env() -> Namespace:
 
 def main() -> None:
     """Run main claude loop."""
-
     args = check_env()
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
     messages = create_message_list(args.p)

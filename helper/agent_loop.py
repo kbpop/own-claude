@@ -1,15 +1,17 @@
-from openai.types.chat import ChatCompletionMessageFunctionToolCall
-from helper.tools import TOOL_LIST
-from openai import OpenAI
-from helper.tools import ToolCall, exec_tool
 import json
+import logging
+import time
 from typing import TypeAlias
 
-import logging
+from openai import OpenAI
+from openai.types.chat import ChatCompletionMessageFunctionToolCall
+
+from helper.tools import TOOL_LIST, ToolCall, exec_tool
 
 logger = logging.getLogger(__name__)
 
 MessageList: TypeAlias = list[dict[str, str]]
+
 
 def create_message_list(content: str) -> MessageList:
     return [{"role": "user", "content": content}]
@@ -21,10 +23,9 @@ def agent_exec(chat: ChatCompletionMessageFunctionToolCall) -> str | dict[str, s
 
     if not choice.message.tool_calls:
         return choice.message.content
-    else:  # some tool call
+    else: 
         for tool_calls_raw in choice.message.tool_calls:
             if isinstance(tool_calls_raw, ChatCompletionMessageFunctionToolCall):
-                # Create tool call
                 tool = ToolCall(
                     id=tool_calls_raw.id,
                     name=tool_calls_raw.function.name,
@@ -36,18 +37,25 @@ def agent_exec(chat: ChatCompletionMessageFunctionToolCall) -> str | dict[str, s
                 return tool_res
 
 
+def print_msgs(messages):
+    for msg in messages:
+        logging.info(msg)
+
+
 def agent_loop(client: OpenAI, messages: MessageList, model: str) -> None:
 
-    chat = client.chat.completions.create(
-        model=model,
-        messages=messages,
-        tools=TOOL_LIST,
-    )
-
-    if not chat.choices:
-        raise RuntimeError("no choices in response")
-
     while True:
+        chat = client.chat.completions.create(
+            model=model,
+            messages=messages,
+            tools=TOOL_LIST,
+        )
+
+        logging.info("response: %s\n", chat)
+
+        if not chat.choices:
+            raise RuntimeError("no choices in response")
+
         res = agent_exec(chat)
 
         if type(res) == str:
@@ -58,11 +66,5 @@ def agent_loop(client: OpenAI, messages: MessageList, model: str) -> None:
             messages.append(res)
             logging.info(res)
 
-        chat = client.chat.completions.create(
-            model=model,
-            messages=messages,
-            tools=TOOL_LIST,
-        )
-
-        if not chat.choices:
-            raise RuntimeError("no choices in response")
+        print_msgs(messages)
+        time.sleep(5)

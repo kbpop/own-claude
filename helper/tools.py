@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
     from openai.types.chat import ChatCompletionFunctionToolParam
 
 

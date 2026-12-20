@@ -1,14 +1,19 @@
 """Agent execution is tested."""
 
-from helper.agent_loop import agent_exec, agent_loop, create_message_list
-from openai.types.chat import ChatCompletionMessageFunctionToolCall, ChatCompletion
-from openai.types.chat.chat_completion import Choice, ChatCompletionMessage
-from typing import List
-from unittest.mock import patch, MagicMock
 import logging
+from unittest.mock import MagicMock, patch
+
+from openai.types.chat import ChatCompletion, ChatCompletionMessageFunctionToolCall
+from openai.types.chat.chat_completion import ChatCompletionMessage, Choice
+
+from helper.agent_loop import agent_exec, agent_loop, create_message_list
+
+######################## Test Constants ########################
 
 CONTENT = "some result content"
 TOOL_CALL_ID = "some tool id"
+
+######################## Test Helper Functions ########################
 
 
 def chat_completion_base_response(content: str) -> ChatCompletion:
@@ -18,6 +23,7 @@ def chat_completion_base_response(content: str) -> ChatCompletion:
     choice: Choice = {"finish_reason": "stop", "index": 0, "message": msg}
 
     return create_chat_completion(choice)
+
 
 def chat_completion_tool_response() -> ChatCompletion:
 
@@ -34,20 +40,19 @@ def chat_completion_tool_response() -> ChatCompletion:
     return create_chat_completion(choice)
 
 
-def create_chat_completion(choices: List[Choice]):
+def create_chat_completion(choices: list[Choice]):
     return ChatCompletion(
         id="some-id",
-        choices=choices,  # no choice for stoppage
+        choices=choices,
         created=0,
         model="some-model",
         object="chat.completion",
     )
 
-
 def create_chat_completion(choice: Choice):
     return ChatCompletion(
         id="some-id",
-        choices=[choice],  # no choice for stoppage
+        choices=[choice],
         created=0,
         model="some-model",
         object="chat.completion",
@@ -58,8 +63,7 @@ def create_chat_completion(choice: Choice):
 
 
 def test_agent_exec_base():
-    """Function to test single calll."""
-
+    """Function to test single bse call."""
     data: ChatCompletionMessageFunctionToolCall = chat_completion_base_response(CONTENT)
     agent_parsing = agent_exec(data)
 
@@ -69,7 +73,6 @@ def test_agent_exec_base():
 @patch("helper.agent_loop.exec_tool", return_value=CONTENT)
 def test_agent_exec_tool(mock_exec_tool):
     """Function to test single tool call."""
-
     data: ChatCompletionMessageFunctionToolCall = chat_completion_tool_response()
     agent_result = agent_exec(data)
 
@@ -80,8 +83,9 @@ def test_agent_exec_tool(mock_exec_tool):
 
 ######################## Test Agent Loop ########################
 
+
 def test_agent_loop_base(caplog):
-    """Function to test single tool call."""
+    """Function to agent loop."""
     caplog.set_level(logging.INFO)
 
     model = "someModel"
@@ -97,7 +101,7 @@ def test_agent_loop_base(caplog):
 
 @patch("helper.agent_loop.exec_tool", return_value=CONTENT)
 def test_agent_loop_tool(mock_agent_exec, caplog):
-    """Function to test single tool call."""
+    """Function to test agent loop."""
     caplog.set_level(logging.INFO)
 
     model = "someModel"
@@ -108,14 +112,14 @@ def test_agent_loop_tool(mock_agent_exec, caplog):
         chat_completion_tool_response(),
         chat_completion_tool_response(),
         chat_completion_tool_response(),
-        chat_completion_base_response(CONTENT), 
+        chat_completion_base_response(CONTENT),
     ]
 
-    agent_loop(mock_client, messages, model) # will continue calling loop
+    agent_loop(mock_client, messages, model)
 
     assert CONTENT in caplog.text
 
-    for i in range(1,4):
+    for i in range(1, 4):
         agent_result = messages[i]
         assert agent_result["role"] == "tool"
         assert agent_result["tool_call_id"] == TOOL_CALL_ID
