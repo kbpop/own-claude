@@ -67,7 +67,7 @@ def agent_loop(*, client: OpenAI, messages: MessageList, model: str, sleep_dur: 
 
         res = agent_exec(chat)
 
-        if res is str:
+        if isinstance(res, str):
             print(res)
             logger.info(res)
             break
