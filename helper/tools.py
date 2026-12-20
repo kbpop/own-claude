@@ -54,7 +54,7 @@ class ToolCall:
     type: str
     args: dict[str, Any]
 
-    def create_response(self, content: str):
+    def create_response(self, content: str) -> dict[str, str]:
         """Create Agent loop Response Object."""
         return {"role": "tool", "tool_call_id": self.id, "content": content}
 

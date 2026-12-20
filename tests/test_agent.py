@@ -1,10 +1,15 @@
 """Agent execution is tested."""
 
 import logging
+from functools import singledispatch
+from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, patch
 
+if TYPE_CHECKING:
+    import pytest
+    from openai.types.chat.chat_completion import ChatCompletionMessage, Choice
+
 from openai.types.chat import ChatCompletion, ChatCompletionMessageFunctionToolCall
-from openai.types.chat.chat_completion import ChatCompletionMessage, Choice
 
 from helper.agent_loop import agent_exec, agent_loop, create_message_list
 
@@ -16,16 +21,14 @@ TOOL_CALL_ID = "some tool id"
 ######################## Test Helper Functions ########################
 
 
-def chat_completion_base_response(content: str) -> ChatCompletion:
+def _chat_completion_base_response(content: str) -> ChatCompletion:
 
     msg: ChatCompletionMessage = {"role": "assistant", "content": content}
-
     choice: Choice = {"finish_reason": "stop", "index": 0, "message": msg}
+    return _create_chat_completion(choice)
 
-    return create_chat_completion(choice)
 
-
-def chat_completion_tool_response() -> ChatCompletion:
+def _chat_completion_tool_response() -> ChatCompletion:
 
     tools = {
         "id": TOOL_CALL_ID,
@@ -34,13 +37,12 @@ def chat_completion_tool_response() -> ChatCompletion:
     }
 
     msg: ChatCompletionMessage = {"role": "assistant", "content": None, "tool_calls": [tools]}
-
     choice: Choice = {"finish_reason": "tool_calls", "index": 0, "message": msg}
+    return _create_chat_completion(choice)
 
-    return create_chat_completion(choice)
-
-
-def create_chat_completion(choices: list[Choice]):
+@singledispatch
+def _create_chat_completion(choices: list[Choice]) -> ChatCompletion:
+    """Create a ChatCompletion object with the given choices."""
     return ChatCompletion(
         id="some-id",
         choices=choices,
@@ -49,7 +51,9 @@ def create_chat_completion(choices: list[Choice]):
         object="chat.completion",
     )
 
-def create_chat_completion(choice: Choice):
+@singledispatch
+def _create_chat_completion(choice: Choice) -> ChatCompletion:
+    """Create a ChatCompletion object with the given list choice."""
     return ChatCompletion(
         id="some-id",
         choices=[choice],
@@ -62,18 +66,18 @@ def create_chat_completion(choice: Choice):
 ######################## Test Agent Exec ########################
 
 
-def test_agent_exec_base():
+def test_agent_exec_base() -> None:
     """Function to test single bse call."""
-    data: ChatCompletionMessageFunctionToolCall = chat_completion_base_response(CONTENT)
+    data: ChatCompletionMessageFunctionToolCall = _chat_completion_base_response(CONTENT)
     agent_parsing = agent_exec(data)
 
     assert agent_parsing == CONTENT
 
 
 @patch("helper.agent_loop.exec_tool", return_value=CONTENT)
-def test_agent_exec_tool(mock_exec_tool):
+def test_agent_exec_tool(mock_exec_tool: MagicMock) -> None:
     """Function to test single tool call."""
-    data: ChatCompletionMessageFunctionToolCall = chat_completion_tool_response()
+    data: ChatCompletionMessageFunctionToolCall = _chat_completion_tool_response()
     agent_result = agent_exec(data)
 
     assert agent_result[0]["role"] == "tool"
@@ -84,7 +88,7 @@ def test_agent_exec_tool(mock_exec_tool):
 ######################## Test Agent Loop ########################
 
 
-def test_agent_loop_base(caplog):
+def test_agent_loop_base(caplog: pytest.LogCaptureFixture) -> None:
     """Function to agent loop."""
     caplog.set_level(logging.INFO)
 
@@ -92,7 +96,7 @@ def test_agent_loop_base(caplog):
     messages = create_message_list("somePrompt")
 
     mock_client = MagicMock()
-    mock_client.chat.completions.create.return_value = chat_completion_base_response(CONTENT)
+    mock_client.chat.completions.create.return_value = _chat_completion_base_response(CONTENT)
 
     agent_loop(mock_client, messages, model)
 
@@ -100,7 +104,7 @@ def test_agent_loop_base(caplog):
 
 
 @patch("helper.agent_loop.exec_tool", return_value=CONTENT)
-def test_agent_loop_tool(mock_agent_exec, caplog):
+def test_agent_loop_tool(mock_agent_exec: MagicMock, caplog: pytest.CaptureFixture) -> None:
     """Function to test agent loop."""
     caplog.set_level(logging.INFO)
 
@@ -109,21 +113,21 @@ def test_agent_loop_tool(mock_agent_exec, caplog):
 
     mock_client = MagicMock()
     mock_client.chat.completions.create.side_effect = [
-        chat_completion_tool_response(),
-        chat_completion_tool_response(),
-        chat_completion_tool_response(),
-        chat_completion_base_response(CONTENT),
+        _chat_completion_tool_response(),
+        _chat_completion_tool_response(),
+        _chat_completion_tool_response(),
+        _chat_completion_base_response(CONTENT),
     ]
 
     agent_loop(mock_client, messages, model)
 
-    # messages layout: 
-    # [0]=user, 
-    # [1]=assistant, 
-    # [2]=tool, 
-    # [3]=assistant, 
-    # [4]=tool, 
-    # [5]=assistant, 
+    # messages layout:
+    # [0]=user,
+    # [1]=assistant,
+    # [2]=tool,
+    # [3]=assistant,
+    # [4]=tool,
+    # [5]=assistant,
     # [6]=tool
 
     assert len(messages) == 7

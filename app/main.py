@@ -19,7 +19,7 @@ BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v
 MODEL = os.getenv("OPENROUTER_MODEL", default="anthropic/claude-haiku-4.5")
 
 
-def check_env() -> Namespace:
+def _check_env() -> Namespace:
     p = argparse.ArgumentParser()
     p.add_argument("-p", required=True)
     args = p.parse_args()
@@ -35,7 +35,7 @@ def check_env() -> Namespace:
 
 def main() -> None:
     """Run main claude loop."""
-    args = check_env()
+    args = _check_env()
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
     messages = create_message_list(args.p)
     agent_loop(client, messages, MODEL, 5)

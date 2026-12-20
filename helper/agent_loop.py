@@ -1,24 +1,28 @@
+"""File for executing agent loop."""
+
 import json
 import logging
 import time
-from typing import TypeAlias
+from typing import TYPE_CHECKING
 
-from openai import OpenAI
+if TYPE_CHECKING:
+    from openai import OpenAI
+
 from openai.types.chat import ChatCompletionMessageFunctionToolCall
 
 from helper.tools import TOOL_LIST, ToolCall, exec_tool
 
 logger = logging.getLogger(__name__)
 
-MessageList: TypeAlias = list[dict[str, str]]
-
+type MessageList = list[dict[str, str]]
 
 def create_message_list(content: str) -> MessageList:
+    """Create t he initial message list for the agent loop."""
     return [{"role": "user", "content": content}]
 
 
 def agent_exec(chat: ChatCompletionMessageFunctionToolCall) -> str | dict[str, str]:
-
+    """Execute the agent loop for a single response."""
     choice = chat.choices[0]  # TODO: Use the entire choice array
 
     if not choice.message.tool_calls:
@@ -40,13 +44,14 @@ def agent_exec(chat: ChatCompletionMessageFunctionToolCall) -> str | dict[str, s
     return tool_responses
 
 
-def print_msgs(messages):
+def log_messages(messages: MessageList) -> None:
+    """Iterate through the messages and log."""
     for msg in messages:
-        logging.info(msg)
+        logger.info(msg)
 
 
 def agent_loop(client: OpenAI, messages: MessageList, model: str, sleep_dur: int = 0) -> None:
-
+    """Run the agent loop until a final base response is received."""
     while True:
         chat = client.chat.completions.create(
             model=model,
@@ -54,21 +59,21 @@ def agent_loop(client: OpenAI, messages: MessageList, model: str, sleep_dur: int
             tools=TOOL_LIST,
         )
 
-        logging.info("response: %s\n", chat)
+        logger.info("response: %s\n", chat)
 
         if not chat.choices:
             raise RuntimeError("no choices in response")
 
         res = agent_exec(chat)
 
-        if type(res) == str:
+        if res is str:
             print(res)
-            logging.info(res)
+            logger.info(res)
             break
         else:
             messages.append(chat.choices[0].message.model_dump(exclude_none=True))
             messages.extend(res)
-            logging.info(res)
+            logger.info(res)
 
-        print_msgs(messages)
+        log_messages(messages)
         time.sleep(sleep_dur)
