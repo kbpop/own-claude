@@ -1,15 +1,28 @@
 """Agent execution is tested."""
 
 import logging
-from functools import singledispatch
+from itertools import batched
 from typing import TYPE_CHECKING
 from unittest.mock import MagicMock, patch
 
-if TYPE_CHECKING:
-    import pytest
-    from openai.types.chat.chat_completion import ChatCompletionMessage, Choice
+from openai.types.chat import (
+    ChatCompletionMessage,
+    ChatCompletionMessageFunctionToolCall,
+)
+from openai.types.chat.chat_completion import Choice
+from openai.types.chat.chat_completion_message_function_tool_call import (
+    Function,
+)
 
-from openai.types.chat import ChatCompletion, ChatCompletionMessageFunctionToolCall
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    import pytest
+
+
+from openai.types.chat import (
+    ChatCompletion,
+)
 
 from helper.agent_loop import agent_exec, agent_loop, create_message_list
 
@@ -23,42 +36,43 @@ TOOL_CALL_ID = "some tool id"
 
 def _chat_completion_base_response(content: str) -> ChatCompletion:
 
-    msg: ChatCompletionMessage = {"role": "assistant", "content": content}
-    choice: Choice = {"finish_reason": "stop", "index": 0, "message": msg}
+    msg: ChatCompletionMessage = ChatCompletionMessage(
+        role="assistant", content=content
+    )
+    choice: Choice = Choice(finish_reason="stop", index=0, message=msg)
     return _create_chat_completion(choice)
 
 
 def _chat_completion_tool_response() -> ChatCompletion:
 
-    tools = {
-        "id": TOOL_CALL_ID,
-        "type": "function",
-        "function": {"name": "Tool Call Name", "arguments": '{"toolAllArg1": "toolArgContent"}'},
-    }
+    tools = ChatCompletionMessageFunctionToolCall(
+        id=TOOL_CALL_ID,
+        type="function",
+        function = Function(
+            name= "Tool Call Name",
+            arguments='{"toolAllArg1": "toolArgContent"}',
+        ),
+    )
 
-    msg: ChatCompletionMessage = {"role": "assistant", "content": None, "tool_calls": [tools]}
-    choice: Choice = {"finish_reason": "tool_calls", "index": 0, "message": msg}
+    msg: ChatCompletionMessage = ChatCompletionMessage(
+        role="assistant",
+        content=CONTENT,
+        tool_calls=[tools],
+    )
+
+    choice: Choice = Choice(finish_reason="stop", index=0, message=msg)
     return _create_chat_completion(choice)
 
 
-@singledispatch
-def _create_chat_completion(choices: list[Choice]) -> ChatCompletion:
-    """Create a ChatCompletion object with the given choices."""
+def _create_chat_completion(
+        choices: Choice |
+        Sequence[Choice]
+    ) -> ChatCompletion:
+    """Create a ChatCompletion object from Choice or list[Choices]."""
+    choice_list = [choices] if isinstance(choices, Choice) else list(choices)
     return ChatCompletion(
         id="some-id",
-        choices=choices,
-        created=0,
-        model="some-model",
-        object="chat.completion",
-    )
-
-
-@singledispatch
-def _create_chat_completion(choice: Choice) -> ChatCompletion:
-    """Create a ChatCompletion object with the given list choice."""
-    return ChatCompletion(
-        id="some-id",
-        choices=[choice],
+        choices=choice_list,
         created=0,
         model="some-model",
         object="chat.completion",
@@ -70,7 +84,9 @@ def _create_chat_completion(choice: Choice) -> ChatCompletion:
 
 def test_agent_exec_base() -> None:
     """Function to test single bse call."""
-    data: ChatCompletionMessageFunctionToolCall = _chat_completion_base_response(CONTENT)
+    data = (
+        _chat_completion_base_response(CONTENT)
+    )
     agent_parsing = agent_exec(data)
 
     assert agent_parsing == CONTENT
@@ -79,9 +95,12 @@ def test_agent_exec_base() -> None:
 @patch("helper.agent_loop.exec_tool", return_value=CONTENT)
 def test_agent_exec_tool(mock_exec_tool: MagicMock) -> None:
     """Function to test single tool call."""
-    data: ChatCompletionMessageFunctionToolCall = _chat_completion_tool_response()
+    data = (
+        _chat_completion_tool_response()
+    )
     agent_result = agent_exec(data)
 
+    assert isinstance(agent_result, list)
     assert agent_result[0]["role"] == "tool"
     assert agent_result[0]["tool_call_id"] == TOOL_CALL_ID
     assert agent_result[0]["content"] == CONTENT
@@ -98,15 +117,19 @@ def test_agent_loop_base(caplog: pytest.LogCaptureFixture) -> None:
     messages = create_message_list("somePrompt")
 
     mock_client = MagicMock()
-    mock_client.chat.completions.create.return_value = _chat_completion_base_response(CONTENT)
+    mock_client.chat.completions.create.return_value = (
+        _chat_completion_base_response(CONTENT)
+    )
 
-    agent_loop(client=mock_client, messages=messages, model=model, sleep_dur=0)
+    agent_loop(client=mock_client, messages=messages, model=model)
 
     assert CONTENT in caplog.text
 
 
 @patch("helper.agent_loop.exec_tool", return_value=CONTENT)
-def test_agent_loop_tool(mock_agent_exec: MagicMock, caplog: pytest.CaptureFixture) -> None:
+def test_agent_loop_tool(
+    mock_agent_exec: MagicMock, caplog: pytest.LogCaptureFixture
+) -> None:
     """Function to test agent loop."""
     caplog.set_level(logging.INFO)
 
@@ -121,7 +144,7 @@ def test_agent_loop_tool(mock_agent_exec: MagicMock, caplog: pytest.CaptureFixtu
         _chat_completion_base_response(CONTENT),
     ]
 
-    agent_loop(client=mock_client, messages=messages, model=model, sleep_dur=0)
+    agent_loop(client=mock_client, messages=messages, model=model)
 
     # messages:
     # [0]=user,
@@ -136,13 +159,15 @@ def test_agent_loop_tool(mock_agent_exec: MagicMock, caplog: pytest.CaptureFixtu
 
     assert CONTENT in caplog.text
 
-    for i in range(1, len(messages), 2):
-        assistant_idx = i
-        tool_idx = i + 1
+    messages[1::2]
 
-        assert messages[assistant_idx]["role"] == "assistant"
-        assert messages[assistant_idx]["tool_calls"][0]["id"] == TOOL_CALL_ID
+    for assistant_msg, tool_msg in batched(messages[1:], 2, strict=True):
 
-        assert messages[tool_idx]["role"] == "tool"
-        assert messages[tool_idx]["tool_call_id"] == TOOL_CALL_ID
-        assert messages[tool_idx]["content"] == CONTENT
+        assert assistant_msg["role"] == "assistant"
+
+        assert isinstance(assistant_msg["tool_calls"], list)
+        assert assistant_msg["tool_calls"][0]["id"] == TOOL_CALL_ID
+
+        assert tool_msg["role"] == "tool"
+        assert tool_msg["tool_call_id"] == TOOL_CALL_ID
+        assert tool_msg["content"] == CONTENT
