@@ -6,11 +6,13 @@ from unittest.mock import MagicMock
 import pytest
 
 from helper.tools import (
+    BASH_TOOL_STR,
     PARAM,
     READ_TOOL_STR,
     WRITE_TOOL_STR,
     ToolCall,
     ToolRegistry,
+    execute_bash,
     read_file,
     write_file,
 )
@@ -53,6 +55,12 @@ def test_tool_write(tmp_path: Path) -> None:
     assert written_content == CONTENT
 
 
+def test_tool_bash() -> None:
+    """Test bash execution using the bash tool."""
+    result = execute_bash(command=f"echo {CONTENT}")
+    assert result == f"{CONTENT}\n"
+
+
 ######################## Test Routing Tools ########################
 
 
@@ -61,6 +69,7 @@ def test_tool_write(tmp_path: Path) -> None:
     [
         (READ_TOOL_STR, [PARAM.FILE_PATH]),
         (WRITE_TOOL_STR, [PARAM.FILE_PATH, PARAM.CONTENT]),
+        (BASH_TOOL_STR, [PARAM.COMMAND]),
     ],
 )
 def test_exec_tool(tool_name: str, param: list[PARAM]) -> None:

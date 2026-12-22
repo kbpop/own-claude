@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
@@ -24,15 +25,17 @@ from pydantic import ConfigDict, TypeAdapter, ValidationError, validate_call
 
 FUNCTION_TYPE: Literal["function"] = "function"
 _JSON_OBJECT = TypeAdapter(dict[str, Any])
+
 READ_TOOL_STR = "Read"
 READ_TOOL_DESC = "Read and return the contents of a file"
 
 WRITE_TOOL_STR = "Write"
 WRITE_TOOL_DESC = "Write content to a file"
 
-######################## Tool Registry Class ########################
+BASH_TOOL_STR = "Bash"
+BASH_TOOL_DESC = "Execute a shell command"
 
-type Param = dict[str, dict[str, str]]
+######################## Tool Registry Class ########################
 
 
 class PARAM(StrEnum):
@@ -40,6 +43,7 @@ class PARAM(StrEnum):
 
     FILE_PATH = "file_path"
     CONTENT = "content"
+    COMMAND = "command"
 
 
 PROPERTIES = {
@@ -51,6 +55,7 @@ PROPERTIES = {
         "type": "string",
         "description": "The content to write to the file",
     },
+    PARAM.COMMAND: {"type": "string", "description": "The command to execute"},
 }
 
 
@@ -163,9 +168,7 @@ class ToolRegistry:
             return f"Error: failed executing '{tool.name}': {err}"
 
 
-######################## Tool Registration ###########################
-
-tools = ToolRegistry()
+######################## Tool Function Implmentation ###########################
 
 
 @validate_call(config=ConfigDict(strict=True))
@@ -181,6 +184,21 @@ def write_file(*, file_path: str, content: str) -> str:
     return content
 
 
+@validate_call(config=ConfigDict(strict=True))
+def execute_bash(*, command: str) -> str:
+    """Execute bash command."""
+    result = subprocess.run(
+        ["bash", "-c", command], check=True, capture_output=True, text=True
+    )
+    if result.returncode == 0:
+        return result.stdout
+    return result.stderr
+
+
+######################## Tool Registration ###########################
+
+tools = ToolRegistry()
+
 tools.register_tool(
     tool_name=READ_TOOL_STR,
     tool_description=READ_TOOL_DESC,
@@ -193,6 +211,13 @@ tools.register_tool(
     tool_description=WRITE_TOOL_DESC,
     properties=[PARAM.FILE_PATH, PARAM.CONTENT],
     func=write_file,
+)
+
+tools.register_tool(
+    tool_name=BASH_TOOL_STR,
+    tool_description=BASH_TOOL_DESC,
+    properties=[PARAM.COMMAND],
+    func=execute_bash,
 )
 
 ######################## Tool External Response ###########################
