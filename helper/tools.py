@@ -87,6 +87,7 @@ class ToolRegistryEntry:
     tool: ChatCompletionFunctionToolParam
     func: Callable[..., str]
 
+
 class ToolRegistry:
     """Registry for all the tools."""
 
@@ -112,25 +113,35 @@ class ToolRegistry:
 
         self._tools[tool_name] = ToolRegistryEntry(
             tool=create_tool_function(
-            tool_name=tool_name,
-            tool_description=tool_description,
-            properties=properties,
-            required=required,
-        ), func=func)
+                tool_name=tool_name,
+                tool_description=tool_description,
+                properties=properties,
+                required=required,
+            ),
+            func=func,
+        )
 
     def get_tool(
         self, tool_name: str
     ) -> ChatCompletionFunctionToolParam | None:
         """Get a registered tool by name."""
-        return self._tools.get(tool_name).tool if tool_name in self._tools else None
+        return (
+            entry.tool
+            if (entry := self._tools.get(tool_name)) is not None
+            else None
+        )
 
     def get_tool_func(self, tool_name: str) -> Callable[..., str] | None:
         """Get a registered tool implementation by name."""
-        return self._tools.get(tool_name).func if tool_name in self._tools else None
+        return (
+            entry.func
+            if (entry := self._tools.get(tool_name)) is not None
+            else None
+        )
 
     def list_tools(self) -> list[ChatCompletionFunctionToolParam]:
         """List all registered tools."""
-        return list(self._tools.values())
+        return [entry.tool for entry in self._tools.values()]
 
     def exec_tool(self, tool: ToolCall) -> str:
         """Execute the tool for current."""
@@ -140,9 +151,11 @@ class ToolRegistry:
         try:
             kwargs = _JSON_OBJECT.validate_json(tool.raw_args)
         except ValidationError as err:
-            return f"Error: Invalid json object arguments for '{tool.name}': {err}"
+            return (
+                f"Error: Invalid json object arguments for '{tool.name}': {err}"
+            )
 
-        try: 
+        try:
             return func(**kwargs)
         except ValidationError as err:
             return f"Error: invalid arguments for '{tool.name}': {err}"
