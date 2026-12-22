@@ -1,4 +1,85 @@
 """Test tool call functionality."""
 
-# Things that need to happen for that
-# 1. Need to have a fixture in place for the LLM call
+from typing import TYPE_CHECKING
+from unittest.mock import MagicMock
+
+import pytest
+
+from helper.tools import (
+    PARAM,
+    READ_TOOL_STR,
+    ToolCall,
+    ToolRegistry,
+    read_file,
+    write_file,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+######################## Consts ########################
+
+CONTENT = "some content"
+
+######################## Helper Test Functions ########################
+
+
+def _create_temp_file(tmp_path: Path, content: str) -> Path:
+    """Create a temporary file and return its path."""
+    d = tmp_path / "temp"
+    d.mkdir()
+    p = d / "test.txt"
+    p.write_text(content)
+    return p
+
+
+######################## Test Individual Tools ########################
+
+
+def test_tool_read(tmp_path: Path) -> None:
+    """Test reading a file using the read_file tool."""
+    file_path = _create_temp_file(tmp_path, CONTENT)
+
+    assert read_file(file_path=str(file_path)) == CONTENT
+
+
+def test_tool_write(tmp_path: Path) -> None:
+    """Test writing to a file using the write_file tool."""
+    file_path = tmp_path / "test_write.txt"
+    written_content = write_file(file_path=str(file_path), content=CONTENT)
+
+    assert file_path.read_text() == CONTENT
+    assert written_content == CONTENT
+
+
+######################## Test Routing Tools ########################
+
+
+@pytest.mark.parametrize(
+    "tool_name, param",
+    [
+        (READ_TOOL_STR, [PARAM.FILE_PATH]),
+        # (WRITE_TOOL_STR, [PARAM.FILE_PATH, PARAM.CONTENT]),
+    ],
+)
+def test_exec_tool(tool_name: str, param: list[PARAM]) -> None:
+    """Test executing a tool from the ToolRegistry."""
+    mock_func = MagicMock(return_value=CONTENT)
+
+    tools = ToolRegistry()
+    tools.register_tool(
+        tool_name=tool_name,
+        tool_description=f"Mock {tool_name} tool",
+        properties=param,
+        func=mock_func,
+    )
+
+    tool = ToolCall(
+        id="test_id",
+        name=tool_name,
+        type="function",
+        raw_args='{"file_path": "test.txt"}',
+    )
+
+    assert tools.exec_tool(tool) == CONTENT
+    mock_func.assert_called_once_with(file_path="test.txt")

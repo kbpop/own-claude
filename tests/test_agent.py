@@ -14,6 +14,8 @@ from openai.types.chat.chat_completion_message_function_tool_call import (
     Function,
 )
 
+from helper.tools import ToolRegistry
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -48,8 +50,8 @@ def _chat_completion_tool_response() -> ChatCompletion:
     tools = ChatCompletionMessageFunctionToolCall(
         id=TOOL_CALL_ID,
         type="function",
-        function = Function(
-            name= "Tool Call Name",
+        function=Function(
+            name="Tool Call Name",
             arguments='{"toolAllArg1": "toolArgContent"}',
         ),
     )
@@ -65,9 +67,8 @@ def _chat_completion_tool_response() -> ChatCompletion:
 
 
 def _create_chat_completion(
-        choices: Choice |
-        Sequence[Choice]
-    ) -> ChatCompletion:
+    choices: Choice | Sequence[Choice],
+) -> ChatCompletion:
     """Create a ChatCompletion object from Choice or list[Choices]."""
     choice_list = [choices] if isinstance(choices, Choice) else list(choices)
     return ChatCompletion(
@@ -83,21 +84,17 @@ def _create_chat_completion(
 
 
 def test_agent_exec_base() -> None:
-    """Function to test single bse call."""
-    data = (
-        _chat_completion_base_response(CONTENT)
-    )
+    """Function to test single base call."""
+    data = _chat_completion_base_response(CONTENT)
     agent_parsing = agent_exec(data)
 
     assert agent_parsing == CONTENT
 
 
-@patch("helper.agent_loop.exec_tool", return_value=CONTENT)
+@patch.object(ToolRegistry, "exec_tool", return_value=CONTENT)
 def test_agent_exec_tool(mock_exec_tool: MagicMock) -> None:
     """Function to test single tool call."""
-    data = (
-        _chat_completion_tool_response()
-    )
+    data = _chat_completion_tool_response()
     agent_result = agent_exec(data)
 
     assert isinstance(agent_result, list)
@@ -126,7 +123,7 @@ def test_agent_loop_base(caplog: pytest.LogCaptureFixture) -> None:
     assert CONTENT in caplog.text
 
 
-@patch("helper.agent_loop.exec_tool", return_value=CONTENT)
+@patch.object(ToolRegistry, "exec_tool", return_value=CONTENT)
 def test_agent_loop_tool(
     mock_agent_exec: MagicMock, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -162,7 +159,6 @@ def test_agent_loop_tool(
     messages[1::2]
 
     for assistant_msg, tool_msg in batched(messages[1:], 2, strict=True):
-
         assert assistant_msg["role"] == "assistant"
 
         assert isinstance(assistant_msg["tool_calls"], list)
