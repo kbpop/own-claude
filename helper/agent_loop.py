@@ -1,5 +1,6 @@
 """File for executing agent loop."""
 
+import json
 import logging
 from typing import TYPE_CHECKING
 
@@ -18,39 +19,17 @@ from openai.types.chat import (
     ChatCompletionToolMessageParam,
 )
 
-from helper.tools import TOOL_LIST, ToolCall, exec_tool
+from helper.tools import ToolCall, tools
 
 logger = logging.getLogger(__name__)
+
+######################## Custom Typing ########################
 
 type CompleteFn = Callable[
     [Sequence[ChatCompletionMessageParam]], ChatCompletion
 ]
 
-
-def create_message_list(content: str) -> list[ChatCompletionMessageParam]:
-    """Create the initial message list for the agent loop."""
-    return [{"role": "user", "content": content}]
-
-
-def agent_exec(
-    chat: ChatCompletion,
-) -> str | list[ChatCompletionToolMessageParam]:
-    """Execute the agent loop for a single response."""
-    choice = chat.choices[0]  # TODO: handle multiple
-
-    if choice.finish_reason == "length":
-        raise RuntimeError("Model hit max_tokens limit (truncated response)")
-
-    if not choice.message.tool_calls:
-        return choice.message.content or ""
-
-    calls = [
-        ToolCall.from_openai(raw)
-        for raw in choice.message.tool_calls
-        if isinstance(raw, ChatCompletionMessageFunctionToolCall)
-    ]
-
-    return [call.create_response(exec_tool(call)) for call in calls]
+######################## Helper functions ########################
 
 
 def log_messages(messages: Sequence[ChatCompletionMessageParam]) -> None:
@@ -59,10 +38,26 @@ def log_messages(messages: Sequence[ChatCompletionMessageParam]) -> None:
         logger.info(msg)
 
 
+def create_message_list(content: str) -> list[ChatCompletionMessageParam]:
+    """Create the initial message list for the agent loop."""
+    return [{"role": "user", "content": content}]
+
+
+def pretty_print_messages(messages: list[ChatCompletionMessageParam]) -> None:
+    """Pretty print the messages for debugging purposes."""
+    for index, msg in enumerate(messages):
+        pretty_msg = json.dumps(msg, indent=4)
+        print(f"{index}: {pretty_msg}\n")
+
+
+######################## Custom Typing ########################
+
+
+# Mainly for typing / validation
 def to_assistant_param(
     msg: ChatCompletionMessage,
 ) -> ChatCompletionAssistantMessageParam:
-    """Convert ChatCompletion to the appropriate Assistant msg."""
+    """Convert ChatCompletion to the ChatCompletionAssistant."""
     param: ChatCompletionAssistantMessageParam = {
         "role": "assistant",
         "content": msg.content,
@@ -84,6 +79,27 @@ def to_assistant_param(
     return param
 
 
+def agent_exec(
+    chat: ChatCompletion,
+) -> str | list[ChatCompletionToolMessageParam]:
+    """Execute the agent loop for a single response."""
+    choice = chat.choices[0]  # TODO: handle multiple
+
+    if choice.finish_reason == "length":
+        raise RuntimeError("Model hit max_tokens limit (truncated response)")
+
+    if not choice.message.tool_calls:
+        return choice.message.content or ""
+
+    calls = [
+        ToolCall.from_openai(raw)
+        for raw in choice.message.tool_calls
+        if isinstance(raw, ChatCompletionMessageFunctionToolCall)
+    ]
+
+    return [call.create_response(tools.exec_tool(call)) for call in calls]
+
+
 def agent_loop(
     *, client: OpenAI, messages: list[ChatCompletionMessageParam], model: str
 ) -> None:
@@ -92,10 +108,12 @@ def agent_loop(
     turns = 0
 
     while turns < max_turns:
+        # pretty_print_messages(messages)
+
         chat = client.chat.completions.create(
             model=model,
             messages=messages,
-            tools=TOOL_LIST,
+            tools=tools.list_tools(),
         )
 
         logger.info("response: %s\n", chat)
@@ -118,3 +136,5 @@ def agent_loop(
 
         if len(messages) > 3 and messages[-3] == messages[-1]:
             turns += 1
+        else:
+            turns = 0

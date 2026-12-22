@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, Self
+from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -14,6 +14,10 @@ if TYPE_CHECKING:
         ChatCompletionMessageFunctionToolCall,
         ChatCompletionToolMessageParam,
     )
+    from openai.types.shared_params import FunctionDefinition
+
+from enum import StrEnum
+
 from pydantic import ConfigDict, TypeAdapter, ValidationError, validate_call
 
 ######################## Const ########################
@@ -23,36 +27,180 @@ _JSON_OBJECT = TypeAdapter(dict[str, Any])
 READ_TOOL_STR = "Read"
 READ_TOOL_DESC = "Read and return the contents of a file"
 
-######################## Custom Tool Calls Request ########################
+WRITE_TOOL_STR = "Write"
+WRITE_TOOL_DESC = "Write content to a file"
 
-# Could create a generator for this
-READ_TOOL: ChatCompletionFunctionToolParam = {
-    "type": FUNCTION_TYPE,
-    "function": {
-        "name": READ_TOOL_STR,
-        "description": READ_TOOL_DESC,
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "file_path": {
-                    "type": "string",
-                    "description": "The path to the file to read",
-                }
-            },
-            "required": ["file_path"],
-        },
+######################## Tool Registry Class ########################
+
+type Param = dict[str, dict[str, str]]
+
+
+class PARAM(StrEnum):
+    """Parameters for the tool functions."""
+
+    FILE_PATH = "file_path"
+    CONTENT = "content"
+
+
+PROPERTIES = {
+    PARAM.FILE_PATH: {
+        "type": "string",
+        "description": "The path of the file to write to",
+    },
+    PARAM.CONTENT: {
+        "type": "string",
+        "description": "The content to write to the file",
     },
 }
 
 
-TOOL_LIST = [READ_TOOL]
+def create_tool_function(
+    *,
+    tool_name: str,
+    tool_description: str,
+    properties: list[PARAM],
+    required: list[PARAM] | None = None,
+) -> ChatCompletionFunctionToolParam:
+    """Create a tool function for the agent loop."""
+    if required is None:
+        required = properties
 
-######################## Tool Class Response ###########################
+    properties_dict = {ele: PROPERTIES[ele] for ele in properties}
+
+    func = {
+        "name": tool_name,
+        "description": tool_description,
+        "parameters": {
+            "type": "object",
+            "required": required,
+            "properties": properties_dict,
+        },
+    }
+
+    return {"type": FUNCTION_TYPE, "function": cast("FunctionDefinition", func)}
+
+
+@dataclass(frozen=True, slots=True)
+class ToolRegistryEntry:
+    """Entry for the ToolRegistry."""
+
+    tool: ChatCompletionFunctionToolParam
+    func: Callable[..., str]
+
+
+class ToolRegistry:
+    """Registry for all the tools."""
+
+    def __init__(self) -> None:
+        """Initialize the ToolRegistry."""
+        self._tools: dict[str, ToolRegistryEntry] = {}
+
+    def register_tool(
+        self,
+        required: list[PARAM] | None = None,
+        *,
+        tool_name: str,
+        tool_description: str,
+        properties: list[PARAM],
+        func: Callable[..., str],
+    ) -> None:
+        """Register a new tool."""
+        if required is None:
+            required = properties
+
+        if tool_name in self._tools:
+            raise ValueError(f"Tool '{tool_name}' is already registered.")
+
+        self._tools[tool_name] = ToolRegistryEntry(
+            tool=create_tool_function(
+                tool_name=tool_name,
+                tool_description=tool_description,
+                properties=properties,
+                required=required,
+            ),
+            func=func,
+        )
+
+    def get_tool(
+        self, tool_name: str
+    ) -> ChatCompletionFunctionToolParam | None:
+        """Get a registered tool by name."""
+        return (
+            entry.tool
+            if (entry := self._tools.get(tool_name)) is not None
+            else None
+        )
+
+    def get_tool_func(self, tool_name: str) -> Callable[..., str] | None:
+        """Get a registered tool implementation by name."""
+        return (
+            entry.func
+            if (entry := self._tools.get(tool_name)) is not None
+            else None
+        )
+
+    def list_tools(self) -> list[ChatCompletionFunctionToolParam]:
+        """List all registered tools."""
+        return [entry.tool for entry in self._tools.values()]
+
+    def exec_tool(self, tool: ToolCall) -> str:
+        """Execute the tool for current."""
+        if (func := self.get_tool_func(tool.name)) is None:
+            return f"Unknown Tool '{tool.name}'"
+
+        try:
+            kwargs = _JSON_OBJECT.validate_json(tool.raw_args)
+        except ValidationError as err:
+            return (
+                f"Error: Invalid json object arguments for '{tool.name}': {err}"
+            )
+
+        try:
+            return func(**kwargs)
+        except ValidationError as err:
+            return f"Error: invalid arguments for '{tool.name}': {err}"
+        except (OSError, UnicodeDecodeError) as err:
+            return f"Error: failed executing '{tool.name}': {err}"
+
+
+######################## Tool Registration ###########################
+
+tools = ToolRegistry()
+
+
+@validate_call(config=ConfigDict(strict=True))
+def read_file(*, file_path: str) -> str:
+    """Read File."""
+    return Path(file_path).read_text(encoding="utf-8")
+
+
+@validate_call(config=ConfigDict(strict=True))
+def write_file(*, file_path: str, content: str) -> str:
+    """Write File."""
+    Path(file_path).write_text(content, encoding="utf-8")
+    return content
+
+
+tools.register_tool(
+    tool_name=READ_TOOL_STR,
+    tool_description=READ_TOOL_DESC,
+    properties=[PARAM.FILE_PATH],
+    func=read_file,
+)
+
+tools.register_tool(
+    tool_name=WRITE_TOOL_STR,
+    tool_description=WRITE_TOOL_DESC,
+    properties=[PARAM.FILE_PATH, PARAM.CONTENT],
+    func=write_file,
+)
+
+######################## Tool External Response ###########################
 
 
 @dataclass(frozen=True, slots=True)
 class ToolCall:
-    """Container for all the Tools."""
+    """Container for external calls from LLM."""
 
     id: str
     name: str
@@ -72,25 +220,3 @@ class ToolCall:
             type=raw.type,
             raw_args=raw.function.arguments,
         )
-
-
-@validate_call(config=ConfigDict(strict=True))
-def read_file(*, file_path: str) -> str:
-    """Plain Read File."""
-    return Path(file_path).read_text(encoding="utf-8")
-
-
-TOOLS: dict[str, Callable[..., str]] = {READ_TOOL_STR: read_file}
-
-
-def exec_tool(tool: ToolCall) -> str:
-    """Execute the tool for current."""
-    if (func := TOOLS.get(tool.name)) is None:
-        return f"Unknown Tool '{tool.name}'"
-    try:
-        kwargs = _JSON_OBJECT.validate_json(tool.raw_args)
-        return func(**kwargs)
-    except (ValidationError, TypeError) as err:
-        return f"Error: invalid arguments for '{tool.name}': {err}"
-    except (OSError, UnicodeDecodeError) as err:
-        return f"Error: failed executing '{tool.name}': {err}"
