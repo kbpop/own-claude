@@ -8,6 +8,7 @@ import pytest
 from helper.tools import (
     PARAM,
     READ_TOOL_STR,
+    WRITE_TOOL_STR,
     ToolCall,
     ToolRegistry,
     read_file,
@@ -59,7 +60,7 @@ def test_tool_write(tmp_path: Path) -> None:
     "tool_name, param",
     [
         (READ_TOOL_STR, [PARAM.FILE_PATH]),
-        # (WRITE_TOOL_STR, [PARAM.FILE_PATH, PARAM.CONTENT]),
+        (WRITE_TOOL_STR, [PARAM.FILE_PATH, PARAM.CONTENT]),
     ],
 )
 def test_exec_tool(tool_name: str, param: list[PARAM]) -> None:
