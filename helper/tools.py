@@ -136,10 +136,15 @@ class ToolRegistry:
         """Execute the tool for current."""
         if (func := self.get_tool_func(tool.name)) is None:
             return f"Unknown Tool '{tool.name}'"
+
         try:
             kwargs = _JSON_OBJECT.validate_json(tool.raw_args)
+        except ValidationError as err:
+            return f"Error: Invalid json object arguments for '{tool.name}': {err}"
+
+        try: 
             return func(**kwargs)
-        except (ValidationError, TypeError) as err:
+        except ValidationError as err:
             return f"Error: invalid arguments for '{tool.name}': {err}"
         except (OSError, UnicodeDecodeError) as err:
             return f"Error: failed executing '{tool.name}': {err}"
