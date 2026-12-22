@@ -136,3 +136,5 @@ def agent_loop(
 
         if len(messages) > 3 and messages[-3] == messages[-1]:
             turns += 1
+        else:
+            turns = 0

@@ -80,13 +80,19 @@ def create_tool_function(
     return {"type": FUNCTION_TYPE, "function": cast("FunctionDefinition", func)}
 
 
+@dataclass(frozen=True, slots=True)
+class ToolRegistryEntry:
+    """Entry for the ToolRegistry."""
+
+    tool: ChatCompletionFunctionToolParam
+    func: Callable[..., str]
+
 class ToolRegistry:
     """Registry for all the tools."""
 
     def __init__(self) -> None:
         """Initialize the ToolRegistry."""
-        self._tools: dict[str, ChatCompletionFunctionToolParam] = {}
-        self._tools_func: dict[str, Callable[..., str]] = {}
+        self._tools: dict[str, ToolRegistryEntry] = {}
 
     def register_tool(
         self,
@@ -101,27 +107,26 @@ class ToolRegistry:
         if required is None:
             required = properties
 
-        if tool_name in self._tools or tool_name in self._tools_func:
+        if tool_name in self._tools:
             raise ValueError(f"Tool '{tool_name}' is already registered.")
 
-        self._tools[tool_name] = create_tool_function(
+        self._tools[tool_name] = ToolRegistryEntry(
+            tool=create_tool_function(
             tool_name=tool_name,
             tool_description=tool_description,
             properties=properties,
             required=required,
-        )
-
-        self._tools_func[tool_name] = func
+        ), func=func)
 
     def get_tool(
         self, tool_name: str
     ) -> ChatCompletionFunctionToolParam | None:
         """Get a registered tool by name."""
-        return self._tools.get(tool_name)
+        return self._tools.get(tool_name).tool if tool_name in self._tools else None
 
     def get_tool_func(self, tool_name: str) -> Callable[..., str] | None:
         """Get a registered tool implementation by name."""
-        return self._tools_func.get(tool_name)
+        return self._tools.get(tool_name).func if tool_name in self._tools else None
 
     def list_tools(self) -> list[ChatCompletionFunctionToolParam]:
         """List all registered tools."""
@@ -136,7 +141,7 @@ class ToolRegistry:
             return func(**kwargs)
         except (ValidationError, TypeError) as err:
             return f"Error: invalid arguments for '{tool.name}': {err}"
-        except (OSError, UnicodeDecodeError, FileNotFoundError) as err:
+        except (OSError, UnicodeDecodeError) as err:
             return f"Error: failed executing '{tool.name}': {err}"
 
 
