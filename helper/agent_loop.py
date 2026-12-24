@@ -38,9 +38,14 @@ def log_messages(messages: Sequence[ChatCompletionMessageParam]) -> None:
         logger.info(msg)
 
 
-def create_message_list(content: str) -> list[ChatCompletionMessageParam]:
+def create_message_list(content: str) -> ChatCompletionMessageParam:
     """Create the initial message list for the agent loop."""
-    return [{"role": "user", "content": content}]
+    return {"role": "user", "content": content}
+
+
+def create_skill_list(content: str) -> ChatCompletionMessageParam:
+    """Create the initial skill list for the agent loop."""
+    return {"role": "system", "content": content}
 
 
 def pretty_print_messages(messages: list[ChatCompletionMessageParam]) -> None:
