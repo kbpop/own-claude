@@ -1,7 +1,6 @@
 """File for containing the Agent information."""
 
 import os
-from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Self
 
@@ -12,6 +11,8 @@ from openai.types.chat import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from helper.skills import SkillRegistry
 
 ######################## Constants ########################
@@ -38,6 +39,7 @@ def create_system_message(content: str) -> ChatCompletionMessageParam:
 def generate_skill(
     skill_reg: SkillRegistry, skills: list[str]
 ) -> Iterator[ChatCompletionMessageParam]:
+    """"Generate skill messages for the agent loop."""
     for skill_name in skills:
         if (skill := skill_reg.get_skill(skill_name)) is None:
             continue

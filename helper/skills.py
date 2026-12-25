@@ -73,7 +73,6 @@ class SkillRegistry:
     @classmethod
     def from_dir(cls, path: Path | str = SKILL_PATH) -> Self:
         """Create a SkillRegistry populated from a skills directory."""
-
         registry = cls(path=Path(path))
         if registry.path.is_dir():
             for skill_folder in registry.path.iterdir():
@@ -82,12 +81,11 @@ class SkillRegistry:
         return registry
 
     def __bool__(self) -> bool:
-        """Function to check at least one skill is registered."""
+        """Check at least one skill is registered."""
         return len(self._skills) > 0
 
     def read_skill(self, skill_name: str) -> Skill | None:
         """Read a skill from the skills directory."""
-
         path = self.path / skill_name / "SKILL.md"
 
         try:
@@ -114,7 +112,6 @@ class SkillRegistry:
 
     def register_skill(self, skill_name: str) -> None:
         """Register a new skill and check if it exists."""
-
         if (skill := self.read_skill(skill_name)) is None:
             logger.info(f"Skill '{skill_name}' does not exist.")
             return
@@ -127,7 +124,6 @@ class SkillRegistry:
 
     def get_skill(self, skill_name: str) -> Skill | None:
         """Get a registered skill by name."""
-
         try:
             return self._skills.get(skill_name)
         except KeyError:
@@ -140,7 +136,6 @@ class SkillRegistry:
 
     def list_skills_message(self) -> str:
         """List all registered skills."""
-
         skills_msg = [SKILL_ACCESS_STR]
         skills_str = [skill.meta_str() for skill in self._skills.values()]
         skills_msg.extend(skills_str)

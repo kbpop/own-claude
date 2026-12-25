@@ -1,13 +1,11 @@
 """File for test fixtures."""
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
 
-from helper.skills import delete_skill_file, write_skill_file
 import helper.skills as skills_mod
-
-from pathlib import Path
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

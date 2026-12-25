@@ -4,7 +4,12 @@ from helper.skills import (
     Skill,
     SkillRegistry,
 )
-from tests.conftest import SKILL_BODY, SKILL_DESCRIPTION, SKILL_NAME, TEMP_SKILL_PATH
+from tests.conftest import (
+    SKILL_BODY,
+    SKILL_DESCRIPTION,
+    SKILL_NAME,
+    TEMP_SKILL_PATH,
+)
 
 ######################## Test Skill functionality ########################
 
