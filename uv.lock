@@ -111,6 +111,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "pytest" },
     { name = "types-pyyaml" },
 ]
 lint = [
@@ -128,7 +129,10 @@ requires-dist = [
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "types-pyyaml", specifier = ">=6.0.12.20261223" }]
+dev = [
+    { name = "pytest", specifier = ">=9.2.0" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20261223" },
+]
 lint = [
     { name = "mypy" },
     { name = "ruff" },

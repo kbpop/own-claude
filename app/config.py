@@ -3,6 +3,7 @@
 import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Self
+import re
 
 from openai.types.chat import (
     ChatCompletionMessageParam,
@@ -19,6 +20,7 @@ if TYPE_CHECKING:
 
 USER: Final = "user"
 SYSTEM: Final = "system"
+ARGUMENTS: Final = r"$ARGUMENTS"
 
 ######################## Helper Functions ########################
 
@@ -34,16 +36,33 @@ def create_system_message(content: str) -> ChatCompletionMessageParam:
 
 
 ######################## Message Init ########################
+def replace_body_args(body: str, args: list[str]) -> str:
+    arguments = " ".join(args)
+    body = re.sub(ARGUMENTS, arguments, body)
+    print(body) 
+    for i, arg in enumerate(args):
+        body = re.sub(f"${i}", arg, body)
 
+    return body
 
 def generate_skill(
-    skill_reg: SkillRegistry, skills: list[str]
+    skills: SkillRegistry, skills_raw: list[str]
 ) -> Iterator[ChatCompletionMessageParam]:
     """"Generate skill messages for the agent loop."""
-    for skill_name in skills:
-        if (skill := skill_reg.get_skill(skill_name)) is None:
+
+    for skill_invokes in skills_raw:
+
+        skill_invoke = skill_invokes.split(' ')
+        skill_name = skill_invoke[0]
+        skill_args = skill_invoke[1:]
+        
+        if (skill := skills.get_skill(skill_name)) is None:
             continue
-        yield create_user_message(skill.body)
+
+        if len(skill_args) > 0:
+            yield create_user_message(replace_body_args(skill.body))
+        else: # no args
+            yield create_user_message(skill.body)
 
 
 def init_messages(
