@@ -13,12 +13,13 @@ from openai.types.chat import (
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from helper.skills import SkillRegistry
+    from helper.skills import Skill, SkillRegistry
 
 ######################## Constants ########################
 
 USER: Final = "user"
 SYSTEM: Final = "system"
+ARGUMENTS: Final = r"$ARGUMENTS"
 
 ######################## Helper Functions ########################
 
@@ -36,14 +37,41 @@ def create_system_message(content: str) -> ChatCompletionMessageParam:
 ######################## Message Init ########################
 
 
+def replace_body_args(body: str, args: list[str]) -> str:
+    """Replace the args in body with the provided args."""
+    arguments = " ".join(args)
+    body = body.replace("$ARGUMENTS", arguments)
+    for i, arg in enumerate(args):
+        body = body.replace(f"${i}", arg)
+    return body
+
+
 def generate_skill(
-    skill_reg: SkillRegistry, skills: list[str]
+    skills: SkillRegistry, skills_raw: list[str]
 ) -> Iterator[ChatCompletionMessageParam]:
-    """"Generate skill messages for the agent loop."""
-    for skill_name in skills:
-        if (skill := skill_reg.get_skill(skill_name)) is None:
-            continue
-        yield create_user_message(skill.body)
+    """Generate skill messages for the agent loop."""
+    skill_list: list[Skill] = []
+    arg_list = []
+    is_skill_check = True
+
+    for skill_invokes in skills_raw:
+        skill = skills.get_skill(skill_invokes[1:])
+
+        if (
+            is_skill_check
+            and skill_invokes.startswith("/")
+            and skill is not None
+        ):
+            skill_list.append(skill)
+        else:
+            is_skill_check = False
+            arg_list.append(skill_invokes)
+
+    for skill in skill_list:
+        if len(arg_list) > 0:
+            yield create_user_message(replace_body_args(skill.body, arg_list))
+        else:  # no args
+            yield create_user_message(skill.body)
 
 
 def init_messages(
@@ -54,8 +82,8 @@ def init_messages(
         return [create_user_message(prompt)]
 
     if prompt.startswith("/"):
-        split = prompt.split("/")
-        gen = generate_skill(skills, split[1:])
+        split = prompt.split(" ")
+        gen = generate_skill(skills, split)
         return [create_system_message(skills.list_skills_message()), *gen]
 
     return [
