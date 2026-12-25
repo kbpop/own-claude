@@ -15,11 +15,10 @@ if TYPE_CHECKING:
 TEMP_SKILL_PATH = Path("/tmp/skills")
 SKILL_NAME = "apple"
 SKILL_DESCRIPTION = "Deploys the apple service to production."
-SKILL_BODY = (
-    "Run : BYE $0 $1 $ARGUMENTS"
-)
+SKILL_BODY = "Run : BYE $0 $1 $ARGUMENTS"
 
 ######################## Test Fixtures ########################
+
 
 @pytest.fixture
 def temp_skill(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:

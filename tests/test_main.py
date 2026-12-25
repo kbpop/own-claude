@@ -8,7 +8,8 @@ from tests.conftest import SKILL_BODY, SKILL_NAME, TEMP_SKILL_PATH
 
 PROMPT = "This is some prompt."
 SKILL_PROMPT = f"/{SKILL_NAME}"
-SKILL_PROMPT_WITH_ARG = f"/{SKILL_NAME} Arg1 Arg2"
+SKILL_PROMPT_WITH_ARG = f"/{SKILL_NAME} hello bye_bye"
+SKILL_PROMPT_WITH_ARG_OUTPUT = "Run : BYE hello bye_bye hello bye_bye"
 
 ######################## Function Implementation ########################
 
@@ -48,16 +49,21 @@ def test_message_gen_with_skill_call(temp_skill: None) -> None:
     assert msg[1]["role"] == USER
     assert msg[1]["content"] == SKILL_BODY
 
+
 def test_replace_body_args() -> None:
     """Test replace_body_args function."""
+    output = replace_body_args(SKILL_BODY, ["hello", "bye_bye"])
+    assert output == SKILL_PROMPT_WITH_ARG_OUTPUT
 
-    output = replace_body_args(SKILL_BODY, ["hello", "bye bye"])
-    assert output == "RUN : BYE hello bye bye hello bye bye"
 
-# def test_message_gen_with_skill_call(temp_skill: None) -> None:
-#     """Test message generation with skill invocation."""
-#     skills = SkillRegistry.from_dir(TEMP_SKILL_PATH)
-#     msg = init_messages(SKILL_PROMPT_WITH_ARG, skills=skills)
+def test_message_gen_with_skill_call_args(temp_skill: None) -> None:
+    """Test message generation with skill invocation."""
+    skills = SkillRegistry.from_dir(TEMP_SKILL_PATH)
+    msg = init_messages(SKILL_PROMPT_WITH_ARG, skills=skills)
 
-#     assert 1 == 2
-    
+    assert len(msg) == 2
+    assert msg[0]["role"] == SYSTEM
+    assert msg[0]["content"] == skills.list_skills_message()
+
+    assert msg[1]["role"] == USER
+    assert msg[1]["content"] == SKILL_PROMPT_WITH_ARG_OUTPUT
