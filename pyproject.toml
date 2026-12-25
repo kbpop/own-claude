@@ -47,3 +47,7 @@ warn_unreachable = true
 pretty = true
 exclude = ["app/lsp_client.py"]
 
+[[tool.mypy.overrides]]
+module = "yaml"
+ignore_missing_imports = true
+

@@ -1,0 +1,48 @@
+"""File to test the main function."""
+
+from app.config import SYSTEM, USER, init_messages
+from helper.skills import SkillRegistry
+from tests.conftest import SKILL_BODY, SKILL_NAME, TEMP_SKILL_PATH
+
+######################## Constants ########################
+
+PROMPT = "This is some prompt."
+SKILL_PROMPT = f"/{SKILL_NAME}"
+
+######################## Function Implementation ########################
+
+
+def test_message_gen() -> None:
+    """Test simple message generation."""
+    skills = SkillRegistry.from_dir(TEMP_SKILL_PATH)
+    msg = init_messages(PROMPT, skills=skills)
+
+    assert len(msg) == 1
+    assert msg[0]["role"] == USER
+    assert msg[0]["content"] == PROMPT
+
+
+def test_message_gen_with_skill(temp_skill: None) -> None:
+    """Test message generation with skill."""
+    skills = SkillRegistry.from_dir(TEMP_SKILL_PATH)
+    msg = init_messages(PROMPT, skills=skills)
+
+    assert len(msg) == 2
+    assert msg[0]["role"] == SYSTEM
+    assert msg[0]["content"] == skills.list_skills_message()
+
+    assert msg[1]["role"] == USER
+    assert msg[1]["content"] == PROMPT
+
+
+def test_message_gen_with_skill_call(temp_skill: None) -> None:
+    """Test message generation with skill invocation."""
+    skills = SkillRegistry.from_dir(TEMP_SKILL_PATH)
+    msg = init_messages(SKILL_PROMPT, skills=skills)
+
+    assert len(msg) == 2
+    assert msg[0]["role"] == SYSTEM
+    assert msg[0]["content"] == skills.list_skills_message()
+
+    assert msg[1]["role"] == USER
+    assert msg[1]["content"] == SKILL_BODY

@@ -26,7 +26,8 @@ from openai.types.chat import (
     ChatCompletion,
 )
 
-from helper.agent_loop import agent_exec, agent_loop, create_message_list
+from app.config import create_user_message
+from helper.agent_loop import agent_exec, agent_loop
 
 ######################## Test Constants ########################
 
@@ -111,7 +112,7 @@ def test_agent_loop_base(caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.INFO)
 
     model = "someModel"
-    messages = create_message_list("somePrompt")
+    messages = [create_user_message("somePrompt")]
 
     mock_client = MagicMock()
     mock_client.chat.completions.create.return_value = (
@@ -131,7 +132,7 @@ def test_agent_loop_tool(
     caplog.set_level(logging.INFO)
 
     model = "someModel"
-    messages = create_message_list("somePrompt")
+    messages = [create_user_message("somePrompt")]
 
     mock_client = MagicMock()
     mock_client.chat.completions.create.side_effect = [
