@@ -2,7 +2,69 @@
 
 import os
 from dataclasses import dataclass
-from typing import Self
+from typing import TYPE_CHECKING, Final, Self
+
+from openai.types.chat import (
+    ChatCompletionMessageParam,
+    ChatCompletionSystemMessageParam,
+    ChatCompletionUserMessageParam,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from helper.skills import SkillRegistry
+
+######################## Constants ########################
+
+USER: Final = "user"
+SYSTEM: Final = "system"
+
+######################## Helper Functions ########################
+
+
+def create_user_message(content: str) -> ChatCompletionMessageParam:
+    """Create the initial message list for the agent loop."""
+    return ChatCompletionUserMessageParam(role=USER, content=content)
+
+
+def create_system_message(content: str) -> ChatCompletionMessageParam:
+    """Create the initial skill list for the agent loop."""
+    return ChatCompletionSystemMessageParam(role=SYSTEM, content=content)
+
+
+######################## Message Init ########################
+
+
+def generate_skill(
+    skill_reg: SkillRegistry, skills: list[str]
+) -> Iterator[ChatCompletionMessageParam]:
+    """"Generate skill messages for the agent loop."""
+    for skill_name in skills:
+        if (skill := skill_reg.get_skill(skill_name)) is None:
+            continue
+        yield create_user_message(skill.body)
+
+
+def init_messages(
+    prompt: str, skills: SkillRegistry
+) -> list[ChatCompletionMessageParam]:
+    """Initialize messages for the agent loop."""
+    if not skills:
+        return [create_user_message(prompt)]
+
+    if prompt.startswith("/"):
+        split = prompt.split("/")
+        gen = generate_skill(skills, split[1:])
+        return [create_system_message(skills.list_skills_message()), *gen]
+
+    return [
+        create_system_message(skills.list_skills_message()),
+        create_user_message(prompt),
+    ]
+
+
+######################## Agent Config ########################
 
 
 @dataclass(frozen=True, slots=True)

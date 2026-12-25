@@ -38,11 +38,6 @@ def log_messages(messages: Sequence[ChatCompletionMessageParam]) -> None:
         logger.info(msg)
 
 
-def create_message_list(content: str) -> list[ChatCompletionMessageParam]:
-    """Create the initial message list for the agent loop."""
-    return [{"role": "user", "content": content}]
-
-
 def pretty_print_messages(messages: list[ChatCompletionMessageParam]) -> None:
     """Pretty print the messages for debugging purposes."""
     for index, msg in enumerate(messages):
