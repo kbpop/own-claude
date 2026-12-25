@@ -13,7 +13,7 @@ from openai.types.chat import (
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    from helper.skills import SkillRegistry
+    from helper.skills import Skill, SkillRegistry
 
 ######################## Constants ########################
 
@@ -50,16 +50,26 @@ def generate_skill(
     skills: SkillRegistry, skills_raw: list[str]
 ) -> Iterator[ChatCompletionMessageParam]:
     """Generate skill messages for the agent loop."""
+    skill_list: list[Skill] = []
+    arg_list = []
+    is_skill_check = True
+
     for skill_invokes in skills_raw:
-        skill_invoke = skill_invokes.split(" ")
-        skill_name = skill_invoke[0]
-        skill_args = skill_invoke[1:]
+        skill = skills.get_skill(skill_invokes[1:])
 
-        if (skill := skills.get_skill(skill_name)) is None:
-            continue
+        if (
+            is_skill_check
+            and skill_invokes.startswith("/")
+            and skill is not None
+        ):
+            skill_list.append(skill)
+        else:
+            is_skill_check = False
+            arg_list.append(skill_invokes)
 
-        if len(skill_args) > 0:
-            yield create_user_message(replace_body_args(skill.body, skill_args))
+    for skill in skill_list:
+        if len(arg_list) > 0:
+            yield create_user_message(replace_body_args(skill.body, arg_list))
         else:  # no args
             yield create_user_message(skill.body)
 
@@ -72,8 +82,8 @@ def init_messages(
         return [create_user_message(prompt)]
 
     if prompt.startswith("/"):
-        split = prompt.split("/")
-        gen = generate_skill(skills, split[1:])
+        split = prompt.split(" ")
+        gen = generate_skill(skills, split)
         return [create_system_message(skills.list_skills_message()), *gen]
 
     return [
