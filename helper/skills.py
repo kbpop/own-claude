@@ -57,10 +57,25 @@ class Skill:
     name: str
     description: str
     body: str
+    dir: str
 
     def meta_str(self) -> str:
         """Return the metadata of the skill."""
         return f"- {self.name}: {self.description}"
+
+    def has_bundled_files(self) -> bool:
+        skill_dir = Path(self.dir)
+        return any(p.name != "SKILL.md" for p in skill_dir.iterdir())
+
+    def replace_body(self) -> str:
+        """Provide the content from skill."""
+        if self.has_bundled_files():
+            return (
+                f"Skill: {self.name} (located at {self.dir})\n"
+                f"Paths in the instructions below are relative to that folder.\n\n"
+                f"{self.body}"
+            )
+        return self.body
 
 
 @dataclass(slots=True)
@@ -103,6 +118,7 @@ class SkillRegistry:
                 name=frontmatter["name"],
                 description=frontmatter["description"],
                 body=body,
+                dir=str(self.path / skill_name),
             )
         except (IndexError, AttributeError) as e:
             logger.info(

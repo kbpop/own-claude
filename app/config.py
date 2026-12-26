@@ -69,9 +69,11 @@ def generate_skill(
 
     for skill in skill_list:
         if len(arg_list) > 0:
-            yield create_user_message(replace_body_args(skill.body, arg_list))
+            yield create_user_message(
+                replace_body_args(skill.replace_body(), arg_list)
+            )
         else:  # no args
-            yield create_user_message(skill.body)
+            yield create_user_message(skill.replace_body())
 
 
 def init_messages(
