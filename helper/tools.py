@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, Self, cast
+from typing import TYPE_CHECKING, Any, Literal, Self, cast, Optional
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -21,6 +21,8 @@ from enum import StrEnum
 
 from pydantic import ConfigDict, TypeAdapter, ValidationError, validate_call
 
+from helper.skills import Skills
+
 ######################## Const ########################
 
 FUNCTION_TYPE: Literal["function"] = "function"
@@ -35,6 +37,9 @@ WRITE_TOOL_DESC = "Write content to a file"
 BASH_TOOL_STR = "Bash"
 BASH_TOOL_DESC = "Execute a shell command"
 
+SKILL_TOOL_STR = "Skill"
+SKILL_TOOL_DESC = "Load a skill's instructions into the conversation"
+
 ######################## Tool Registry Class ########################
 
 
@@ -44,6 +49,8 @@ class PARAM(StrEnum):
     FILE_PATH = "file_path"
     CONTENT = "content"
     COMMAND = "command"
+    NAME = "name"
+    ARGS = "args"
 
 
 PROPERTIES = {
@@ -56,6 +63,14 @@ PROPERTIES = {
         "description": "The content to write to the file",
     },
     PARAM.COMMAND: {"type": "string", "description": "The command to execute"},
+    PARAM.NAME: {
+        "type": "string",
+        "description": "The name of the skill to use",
+    },
+    PARAM.ARGS: {
+        "type": "string",
+        "description": "Optional arguments for the skill",
+    },
 }
 
 
@@ -195,6 +210,16 @@ def execute_bash(*, command: str) -> str:
     return result.stderr
 
 
+@validate_call(config=ConfigDict(strict=True))
+def execute_skill(*, name: str, args: Optional[list[str]] = None) -> str:
+    """Execute skill function."""
+    skill = Skills.get_skill(name)
+    if skill is None:
+        return f"Error: Skill '{name}' does not exist."
+
+    return skill.replace_body_args(skill.body, args)
+
+
 ######################## Tool Registration ###########################
 
 tools = ToolRegistry()
@@ -218,6 +243,14 @@ tools.register_tool(
     tool_description=BASH_TOOL_DESC,
     properties=[PARAM.COMMAND],
     func=execute_bash,
+)
+
+tools.register_tool(
+    tool_name=SKILL_TOOL_STR,
+    tool_description=SKILL_TOOL_DESC,
+    required=[PARAM.NAME],
+    properties=[PARAM.NAME, PARAM.ARGS],
+    func=execute_skill,
 )
 
 ######################## Tool External Response ###########################

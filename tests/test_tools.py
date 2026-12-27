@@ -10,15 +10,26 @@ from helper.tools import (
     PARAM,
     READ_TOOL_STR,
     WRITE_TOOL_STR,
+    SKILL_TOOL_STR,
     ToolCall,
     ToolRegistry,
     execute_bash,
     read_file,
     write_file,
+    execute_skill,
 )
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+from tests.conftest import (
+    temp_skill,
+    SKILL_NAME,
+    SKILL_BODY,
+    ARG0,
+    ARG1,
+    SKILL_BODY_ARGS,
+)
 
 ######################## Consts ########################
 
@@ -61,6 +72,18 @@ def test_tool_bash() -> None:
     assert result == f"{CONTENT}\n"
 
 
+def test_tool_skill(temp_skill: None) -> None:
+    """Test bash execution using the bash tool."""
+    result = execute_skill(name=SKILL_NAME)
+    assert result == SKILL_BODY
+
+
+def test_tool_skill_args(temp_skill: None) -> None:
+    """Test bash execution using the bash tool."""
+    result = execute_skill(name=SKILL_NAME, args=[ARG0, ARG1])
+    assert result == SKILL_BODY_ARGS
+
+
 ######################## Test Routing Tools ########################
 
 
@@ -70,6 +93,7 @@ def test_tool_bash() -> None:
         (READ_TOOL_STR, [PARAM.FILE_PATH]),
         (WRITE_TOOL_STR, [PARAM.FILE_PATH, PARAM.CONTENT]),
         (BASH_TOOL_STR, [PARAM.COMMAND]),
+        (SKILL_TOOL_STR, [PARAM.NAME]),
     ],
 )
 def test_exec_tool(tool_name: str, param: list[PARAM]) -> None:

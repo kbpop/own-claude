@@ -64,18 +64,32 @@ class Skill:
         return f"- {self.name}: {self.description}"
 
     def has_bundled_files(self) -> bool:
+        """Check if the skill has bundled files."""
         skill_dir = Path(self.dir)
         return any(p.name != "SKILL.md" for p in skill_dir.iterdir())
 
-    def replace_body(self) -> str:
+    @staticmethod
+    def replace_body_args(body: str, args: list[str] | None = None) -> str:
+        """Replace the args in body with the provided args."""
+        if args is None or len(args) == 0:
+            return body
+
+        arguments = " ".join(args)
+        body = body.replace("$ARGUMENTS", arguments)
+        for i, arg in enumerate(args):
+            body = body.replace(f"${i}", arg)
+        return body
+
+    def replace_body(self, args: list[str] | None = None) -> str:
         """Provide the content from skill."""
         if self.has_bundled_files():
             return (
                 f"Skill: {self.name} (located at {self.dir})\n"
-                f"Paths in the instructions below are relative to that folder.\n\n"
-                f"{self.body}"
+                f"Paths in the instructions below"
+                f"are relative to that folder.\n\n"
+                f"{self.replace_body_args(self.body, args)}"
             )
-        return self.body
+        return self.replace_body_args(self.body, args)
 
 
 @dataclass(slots=True)
@@ -157,3 +171,6 @@ class SkillRegistry:
         skills_msg.extend(skills_str)
 
         return "\n".join(skills_msg)
+
+
+Skills: SkillRegistry = SkillRegistry.from_dir()

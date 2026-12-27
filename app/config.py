@@ -37,15 +37,6 @@ def create_system_message(content: str) -> ChatCompletionMessageParam:
 ######################## Message Init ########################
 
 
-def replace_body_args(body: str, args: list[str]) -> str:
-    """Replace the args in body with the provided args."""
-    arguments = " ".join(args)
-    body = body.replace("$ARGUMENTS", arguments)
-    for i, arg in enumerate(args):
-        body = body.replace(f"${i}", arg)
-    return body
-
-
 def generate_skill(
     skills: SkillRegistry, skills_raw: list[str]
 ) -> Iterator[ChatCompletionMessageParam]:
@@ -68,12 +59,7 @@ def generate_skill(
             arg_list.append(skill_invokes)
 
     for skill in skill_list:
-        if len(arg_list) > 0:
-            yield create_user_message(
-                replace_body_args(skill.replace_body(), arg_list)
-            )
-        else:  # no args
-            yield create_user_message(skill.replace_body())
+        yield create_user_message(skill.replace_body(arg_list))
 
 
 def init_messages(

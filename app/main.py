@@ -7,7 +7,7 @@ from openai import OpenAI
 
 from app.config import AgentConfig, init_messages
 from helper.agent_loop import agent_loop
-from helper.skills import SkillRegistry
+from helper.skills import Skills
 
 
 def _check_args() -> Namespace:
@@ -20,7 +20,6 @@ def main() -> None:
     """Run main claude loop."""
     args = _check_args()
     cfg = AgentConfig.from_env()
-    Skills = SkillRegistry.from_dir()
     messages = init_messages(args.prompt, Skills)
 
     with OpenAI(
