@@ -9,31 +9,34 @@ from helper.tools import (
     BASH_TOOL_STR,
     PARAM,
     READ_TOOL_STR,
-    WRITE_TOOL_STR,
     SKILL_TOOL_STR,
+    WRITE_TOOL_STR,
     ToolCall,
     ToolRegistry,
     execute_bash,
-    read_file,
-    write_file,
     execute_skill,
+    read_file,
+    tool_wants_ctx,
+    write_file,
 )
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+from helper.context import RunContext
 from tests.conftest import (
-    temp_skill,
-    SKILL_NAME,
-    SKILL_BODY,
     ARG0,
     ARG1,
+    SKILL_BODY,
     SKILL_BODY_ARGS,
+    SKILL_NAME,
 )
 
 ######################## Consts ########################
 
 CONTENT = "some content"
+
+TEST_CONTEXT = RunContext(run_agent=lambda task: f"Executed task: {task}")
 
 ######################## Helper Test Functions ########################
 
@@ -74,17 +77,25 @@ def test_tool_bash() -> None:
 
 def test_tool_skill(temp_skill: None) -> None:
     """Test bash execution using the bash tool."""
-    result = execute_skill(name=SKILL_NAME)
+    result = execute_skill(ctx=TEST_CONTEXT, name=SKILL_NAME)
     assert result == SKILL_BODY
 
 
 def test_tool_skill_args(temp_skill: None) -> None:
     """Test bash execution using the bash tool."""
-    result = execute_skill(name=SKILL_NAME, args=[ARG0, ARG1])
+    result = execute_skill(ctx=TEST_CONTEXT, name=SKILL_NAME, args=[ARG0, ARG1])
     assert result == SKILL_BODY_ARGS
 
 
 ######################## Test Routing Tools ########################
+
+
+def test_tool_context_detection_pure() -> None:
+    """Test that a pure function tool does not require context."""
+    assert tool_wants_ctx(func=execute_bash) is False
+    assert tool_wants_ctx(func=write_file) is False
+    assert tool_wants_ctx(func=read_file) is False
+    assert tool_wants_ctx(func=execute_skill) is True
 
 
 @pytest.mark.parametrize(
@@ -115,5 +126,5 @@ def test_exec_tool(tool_name: str, param: list[PARAM]) -> None:
         raw_args='{"file_path": "test.txt"}',
     )
 
-    assert tools.exec_tool(tool) == CONTENT
+    assert tools.exec_tool(tool=tool, ctx=TEST_CONTEXT) == CONTENT
     mock_func.assert_called_once_with(file_path="test.txt")

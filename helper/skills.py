@@ -13,11 +13,14 @@ logger = logging.getLogger(__name__)
 
 SKILL_ACCESS_STR = "You have access to the following skills:\n"
 SKILL_PATH = Path(".claude/skills")
+FORK = "fork"
 
 ######################## Skill Helper funcs ########################
 
 
-def write_skill_file(skill_name: str, description: str, body: str) -> None:
+def write_skill_file(
+    *, skill_name: str, description: str, body: str, fork: bool = False
+) -> None:
     """Write a skill to the skills directory."""
     path = Path(SKILL_PATH) / skill_name
     path.mkdir(parents=True, exist_ok=True)
@@ -28,6 +31,13 @@ def write_skill_file(skill_name: str, description: str, body: str) -> None:
         "name": skill_name,
         "description": description,
     }
+
+    if fork:
+        frontmatter = {
+            "name": skill_name,
+            "description": description,
+            "context": FORK,
+        }
 
     with open(skill_file, "w", encoding="utf-8") as f:
         f.write("---\n")
@@ -57,6 +67,7 @@ class Skill:
     name: str
     description: str
     body: str
+    context: str | None
     dir: str
 
     def meta_str(self) -> str:
@@ -128,9 +139,11 @@ class SkillRegistry:
             docs = list(yaml.safe_load_all(parts[1]))
             frontmatter = docs[0]
             body = parts[2].strip()
+
             return Skill(
                 name=frontmatter["name"],
                 description=frontmatter["description"],
+                context=frontmatter.get("context"),
                 body=body,
                 dir=str(self.path / skill_name),
             )
@@ -172,5 +185,3 @@ class SkillRegistry:
 
         return "\n".join(skills_msg)
 
-
-Skills: SkillRegistry = SkillRegistry.from_dir()

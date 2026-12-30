@@ -3,6 +3,7 @@
 from app.config import SYSTEM, USER, init_messages
 from helper.skills import Skill, SkillRegistry
 from tests.conftest import SKILL_BODY, SKILL_NAME, TEMP_SKILL_PATH
+from helper.skill_registry import Skills
 
 ######################## Constants ########################
 

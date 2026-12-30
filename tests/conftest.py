@@ -1,10 +1,10 @@
 """File for test fixtures."""
 
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-import sys
 
 import helper.skills as skills_mod
 
@@ -32,9 +32,34 @@ SKILL_BODY_ARGS = f"Run : BYE {ARG0} {ARG1} {ARGUMENTS}"
 @pytest.fixture
 def temp_skill(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Fixture to create a temporary skill file for testing."""
-
     monkeypatch.setattr(skills_mod, "SKILL_PATH", TEMP_SKILL_PATH)
-    skills_mod.write_skill_file(SKILL_NAME, SKILL_DESCRIPTION, SKILL_BODY)
+    skills_mod.write_skill_file(
+        skill_name=SKILL_NAME, description=SKILL_DESCRIPTION, body=SKILL_BODY
+    )
+
+    fresh_registry = skills_mod.SkillRegistry.from_dir(TEMP_SKILL_PATH)
+    monkeypatch.setattr(skills_mod, "Skills", fresh_registry)
+
+    exec_mod = sys.modules[execute_skill.__module__]
+    if hasattr(exec_mod, "Skills"):
+        monkeypatch.setattr(exec_mod, "Skills", fresh_registry)
+
+    try:
+        yield
+    finally:
+        skills_mod.delete_skill_file(SKILL_NAME)
+
+
+@pytest.fixture
+def temp_skill_fork(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Fixture to create a temporary skill file for testing."""
+    monkeypatch.setattr(skills_mod, "SKILL_PATH", TEMP_SKILL_PATH)
+    skills_mod.write_skill_file(
+        skill_name=SKILL_NAME,
+        description=SKILL_DESCRIPTION,
+        body=SKILL_BODY,
+        fork=True,
+    )
 
     fresh_registry = skills_mod.SkillRegistry.from_dir(TEMP_SKILL_PATH)
     monkeypatch.setattr(skills_mod, "Skills", fresh_registry)

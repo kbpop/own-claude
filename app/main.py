@@ -7,7 +7,7 @@ from openai import OpenAI
 
 from app.config import AgentConfig, init_messages
 from helper.agent_loop import agent_loop
-from helper.skills import Skills
+from helper.skill_registry import Skills
 
 
 def _check_args() -> Namespace:
