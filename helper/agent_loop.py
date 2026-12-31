@@ -20,8 +20,8 @@ from openai.types.chat import (
 )
 
 from app.config import create_user_message
-from helper.tools import ToolCall, global_tool_registration
 from helper.context import RunContext
+from helper.tools import ToolCall, global_tool_registration
 
 logger = logging.getLogger(__name__)
 tools = global_tool_registration() # init tools

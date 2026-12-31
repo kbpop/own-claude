@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import inspect
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable  # noqa: TC003
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
@@ -22,9 +22,8 @@ from enum import StrEnum
 
 from pydantic import ConfigDict, TypeAdapter, ValidationError, validate_call
 
-from helper.context import RunContext
-from helper.skills import Skills
-from helper.skills import FORK
+from helper.context import RunContext  # noqa: TC001
+from helper.skills import FORK, Skills
 
 ######################## Const ########################
 
@@ -245,6 +244,7 @@ def execute_skill(
 ######################## Tool Registration ###########################
 
 def global_tool_registration() -> ToolRegistry:
+    """Contains the tool registration config."""
     tools = ToolRegistry()
 
     tools.register_tool(
