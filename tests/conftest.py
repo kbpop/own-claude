@@ -28,6 +28,7 @@ SKILL_BODY_ARGS = f"Run : BYE {ARG0} {ARG1} {ARGUMENTS}"
 
 ######################## Test Fixtures ########################
 
+# TODO: Isolate the skill registry for testing so that it doesn't affect the global state of the application.
 
 @pytest.fixture
 def temp_skill(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:

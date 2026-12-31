@@ -23,7 +23,7 @@ from enum import StrEnum
 from pydantic import ConfigDict, TypeAdapter, ValidationError, validate_call
 
 from helper.context import RunContext
-from helper.skill_registry import Skills
+from helper.skills import Skills
 from helper.skills import FORK
 
 ######################## Const ########################

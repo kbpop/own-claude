@@ -33,11 +33,7 @@ def write_skill_file(
     }
 
     if fork:
-        frontmatter = {
-            "name": skill_name,
-            "description": description,
-            "context": FORK,
-        }
+        frontmatter["context"] = FORK
 
     with open(skill_file, "w", encoding="utf-8") as f:
         f.write("---\n")
@@ -185,3 +181,4 @@ class SkillRegistry:
 
         return "\n".join(skills_msg)
 
+Skills = SkillRegistry.from_dir()

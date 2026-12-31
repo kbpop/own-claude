@@ -3,7 +3,6 @@
 from app.config import SYSTEM, USER, init_messages
 from helper.skills import Skill, SkillRegistry
 from tests.conftest import SKILL_BODY, SKILL_NAME, TEMP_SKILL_PATH
-from helper.skill_registry import Skills
 
 ######################## Constants ########################
 
@@ -27,7 +26,6 @@ def test_message_gen() -> None:
     """Test simple message generation."""
     skills = SkillRegistry.from_dir(TEMP_SKILL_PATH)
     msg = init_messages(PROMPT, skills=skills)
-
     assert len(msg) == 1
     assert msg[0]["role"] == USER
     assert msg[0]["content"] == PROMPT
