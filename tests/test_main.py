@@ -1,7 +1,7 @@
 """File to test the main function."""
 
-from app.config import SYSTEM, USER, init_messages, replace_body_args
-from helper.skills import SkillRegistry
+from app.config import SYSTEM, USER, init_messages
+from helper.skills import Skill, SkillRegistry
 from tests.conftest import SKILL_BODY, SKILL_NAME, TEMP_SKILL_PATH
 
 ######################## Constants ########################
@@ -26,7 +26,6 @@ def test_message_gen() -> None:
     """Test simple message generation."""
     skills = SkillRegistry.from_dir(TEMP_SKILL_PATH)
     msg = init_messages(PROMPT, skills=skills)
-
     assert len(msg) == 1
     assert msg[0]["role"] == USER
     assert msg[0]["content"] == PROMPT
@@ -60,7 +59,7 @@ def test_message_gen_with_skill_call(temp_skill: None) -> None:
 
 def test_replace_body_args() -> None:
     """Test replace_body_args function."""
-    output = replace_body_args(SKILL_BODY, ["hello", "bye_bye"])
+    output = Skill.replace_body_args(SKILL_BODY, ["hello", "bye_bye"])
     assert output == SKILL_PROMPT_WITH_ARG_OUTPUT
 
 

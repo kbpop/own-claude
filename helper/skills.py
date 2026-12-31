@@ -13,11 +13,14 @@ logger = logging.getLogger(__name__)
 
 SKILL_ACCESS_STR = "You have access to the following skills:\n"
 SKILL_PATH = Path(".claude/skills")
+FORK = "fork"
 
 ######################## Skill Helper funcs ########################
 
 
-def write_skill_file(skill_name: str, description: str, body: str) -> None:
+def write_skill_file(
+    *, skill_name: str, description: str, body: str, fork: bool = False
+) -> None:
     """Write a skill to the skills directory."""
     path = Path(SKILL_PATH) / skill_name
     path.mkdir(parents=True, exist_ok=True)
@@ -28,6 +31,9 @@ def write_skill_file(skill_name: str, description: str, body: str) -> None:
         "name": skill_name,
         "description": description,
     }
+
+    if fork:
+        frontmatter["context"] = FORK
 
     with open(skill_file, "w", encoding="utf-8") as f:
         f.write("---\n")
@@ -57,10 +63,40 @@ class Skill:
     name: str
     description: str
     body: str
+    context: str | None
+    dir: str
 
     def meta_str(self) -> str:
         """Return the metadata of the skill."""
         return f"- {self.name}: {self.description}"
+
+    def has_bundled_files(self) -> bool:
+        """Check if the skill has bundled files."""
+        skill_dir = Path(self.dir)
+        return any(p.name != "SKILL.md" for p in skill_dir.iterdir())
+
+    @staticmethod
+    def replace_body_args(body: str, args: list[str] | None = None) -> str:
+        """Replace the args in body with the provided args."""
+        if args is None or len(args) == 0:
+            return body
+
+        arguments = " ".join(args)
+        body = body.replace("$ARGUMENTS", arguments)
+        for i, arg in enumerate(args):
+            body = body.replace(f"${i}", arg)
+        return body
+
+    def replace_body(self, args: list[str] | None = None) -> str:
+        """Provide the content from skill."""
+        if self.has_bundled_files():
+            return (
+                f"Skill: {self.name} (located at {self.dir})\n"
+                f"Paths in the instructions below"
+                f"are relative to that folder.\n\n"
+                f"{self.replace_body_args(self.body, args)}"
+            )
+        return self.replace_body_args(self.body, args)
 
 
 @dataclass(slots=True)
@@ -99,10 +135,13 @@ class SkillRegistry:
             docs = list(yaml.safe_load_all(parts[1]))
             frontmatter = docs[0]
             body = parts[2].strip()
+
             return Skill(
                 name=frontmatter["name"],
                 description=frontmatter["description"],
+                context=frontmatter.get("context"),
                 body=body,
+                dir=str(self.path / skill_name),
             )
         except (IndexError, AttributeError) as e:
             logger.info(
@@ -141,3 +180,5 @@ class SkillRegistry:
         skills_msg.extend(skills_str)
 
         return "\n".join(skills_msg)
+
+Skills = SkillRegistry.from_dir()

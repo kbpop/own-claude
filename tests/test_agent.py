@@ -28,11 +28,13 @@ from openai.types.chat import (
 
 from app.config import create_user_message
 from helper.agent_loop import agent_exec, agent_loop
+from helper.context import RunContext
 
 ######################## Test Constants ########################
 
 CONTENT = "some result content"
 TOOL_CALL_ID = "some tool id"
+CONTEXT = RunContext(run_agent=lambda task: f"Executed task: {task}")
 
 ######################## Test Helper Functions ########################
 
@@ -87,7 +89,7 @@ def _create_chat_completion(
 def test_agent_exec_base() -> None:
     """Function to test single base call."""
     data = _chat_completion_base_response(CONTENT)
-    agent_parsing = agent_exec(data)
+    agent_parsing = agent_exec(data, CONTEXT)
 
     assert agent_parsing == CONTENT
 
@@ -96,7 +98,7 @@ def test_agent_exec_base() -> None:
 def test_agent_exec_tool(mock_exec_tool: MagicMock) -> None:
     """Function to test single tool call."""
     data = _chat_completion_tool_response()
-    agent_result = agent_exec(data)
+    agent_result = agent_exec(data, CONTEXT)
 
     assert isinstance(agent_result, list)
     assert agent_result[0]["role"] == "tool"

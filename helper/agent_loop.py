@@ -19,9 +19,12 @@ from openai.types.chat import (
     ChatCompletionToolMessageParam,
 )
 
-from helper.tools import ToolCall, tools
+from app.config import create_user_message
+from helper.context import RunContext
+from helper.tools import ToolCall, global_tool_registration
 
 logger = logging.getLogger(__name__)
+tools = global_tool_registration() # init tools
 
 ######################## Custom Typing ########################
 
@@ -48,7 +51,6 @@ def pretty_print_messages(messages: list[ChatCompletionMessageParam]) -> None:
 ######################## Custom Typing ########################
 
 
-# Mainly for typing / validation
 def to_assistant_param(
     msg: ChatCompletionMessage,
 ) -> ChatCompletionAssistantMessageParam:
@@ -75,7 +77,7 @@ def to_assistant_param(
 
 
 def agent_exec(
-    chat: ChatCompletion,
+    chat: ChatCompletion, ctx: RunContext
 ) -> str | list[ChatCompletionToolMessageParam]:
     """Execute the agent loop for a single response."""
     choice = chat.choices[0]  # TODO: handle multiple
@@ -92,7 +94,7 @@ def agent_exec(
         if isinstance(raw, ChatCompletionMessageFunctionToolCall)
     ]
 
-    return [call.create_response(tools.exec_tool(call)) for call in calls]
+    return [call.create_response(tools.exec_tool(call, ctx)) for call in calls]
 
 
 def agent_loop(
@@ -101,6 +103,14 @@ def agent_loop(
     """Run the agent loop until a final base response is received."""
     max_turns = 5
     turns = 0
+
+    def start_subagent(task: str) -> str:
+        messages_sub_agent = [create_user_message(task)]
+        agent_loop(client=client, model=model, messages=messages_sub_agent)
+        content = messages_sub_agent[-1].get("content")
+        return content if isinstance(content, str) else ""
+
+    context = RunContext(run_agent=start_subagent)
 
     while turns < max_turns:
         # pretty_print_messages(messages)
@@ -116,7 +126,7 @@ def agent_loop(
         if not chat.choices:
             raise RuntimeError("no choices in response")
 
-        res = agent_exec(chat)
+        res = agent_exec(chat, context)
 
         if isinstance(res, str):
             print(res)

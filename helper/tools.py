@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
+import inspect
 import subprocess
+from collections.abc import Callable  # noqa: TC003
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self, cast
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from openai.types.chat import (
         ChatCompletionFunctionToolParam,
         ChatCompletionMessageFunctionToolCall,
@@ -17,9 +17,13 @@ if TYPE_CHECKING:
     )
     from openai.types.shared_params import FunctionDefinition
 
+
 from enum import StrEnum
 
 from pydantic import ConfigDict, TypeAdapter, ValidationError, validate_call
+
+from helper.context import RunContext  # noqa: TC001
+from helper.skills import FORK, Skills
 
 ######################## Const ########################
 
@@ -35,6 +39,9 @@ WRITE_TOOL_DESC = "Write content to a file"
 BASH_TOOL_STR = "Bash"
 BASH_TOOL_DESC = "Execute a shell command"
 
+SKILL_TOOL_STR = "Skill"
+SKILL_TOOL_DESC = "Load a skill's instructions into the conversation"
+
 ######################## Tool Registry Class ########################
 
 
@@ -44,6 +51,8 @@ class PARAM(StrEnum):
     FILE_PATH = "file_path"
     CONTENT = "content"
     COMMAND = "command"
+    NAME = "name"
+    ARGS = "args"
 
 
 PROPERTIES = {
@@ -56,7 +65,18 @@ PROPERTIES = {
         "description": "The content to write to the file",
     },
     PARAM.COMMAND: {"type": "string", "description": "The command to execute"},
+    PARAM.NAME: {
+        "type": "string",
+        "description": "The name of the skill to use",
+    },
+    PARAM.ARGS: {
+        "type": "string",
+        "description": "Optional arguments for the skill",
+    },
 }
+
+
+######################## Helper Functions ########################
 
 
 def create_tool_function(
@@ -83,6 +103,15 @@ def create_tool_function(
     }
 
     return {"type": FUNCTION_TYPE, "function": cast("FunctionDefinition", func)}
+
+
+def tool_wants_ctx(func: Callable[..., str]) -> bool:
+    """Check if tool func requires context."""
+    params = list(inspect.signature(func).parameters.values())
+    return any(p.annotation == "RunContext" for p in params)
+
+
+######################## Tool Registry Class ########################
 
 
 @dataclass(frozen=True, slots=True)
@@ -148,8 +177,8 @@ class ToolRegistry:
         """List all registered tools."""
         return [entry.tool for entry in self._tools.values()]
 
-    def exec_tool(self, tool: ToolCall) -> str:
-        """Execute the tool for current."""
+    def exec_tool(self, tool: ToolCall, ctx: RunContext) -> str:
+        """Execute tool for current."""
         if (func := self.get_tool_func(tool.name)) is None:
             return f"Unknown Tool '{tool.name}'"
 
@@ -161,6 +190,8 @@ class ToolRegistry:
             )
 
         try:
+            if tool_wants_ctx(func):
+                return func(ctx=ctx, **kwargs)
             return func(**kwargs)
         except ValidationError as err:
             return f"Error: invalid arguments for '{tool.name}': {err}"
@@ -169,7 +200,6 @@ class ToolRegistry:
 
 
 ######################## Tool Function Implmentation ###########################
-
 
 @validate_call(config=ConfigDict(strict=True))
 def read_file(*, file_path: str) -> str:
@@ -195,31 +225,57 @@ def execute_bash(*, command: str) -> str:
     return result.stderr
 
 
+@validate_call(config=ConfigDict(strict=True))
+def execute_skill(
+    *, ctx: RunContext, name: str, args: list[str] | None = None
+) -> str:
+    """Execute skill function."""
+    if (skill := Skills.get_skill(name)) is None:
+        return f"Error: Skill '{name}' does not exist."
+
+    replaced_body =skill.replace_body_args(skill.body, args)
+
+    if skill.context == FORK:
+        return ctx.run_agent(replaced_body)
+
+    return replaced_body
+
+
 ######################## Tool Registration ###########################
 
-tools = ToolRegistry()
+def global_tool_registration() -> ToolRegistry:
+    """Contains the tool registration config."""
+    tools = ToolRegistry()
 
-tools.register_tool(
-    tool_name=READ_TOOL_STR,
-    tool_description=READ_TOOL_DESC,
-    properties=[PARAM.FILE_PATH],
-    func=read_file,
-)
+    tools.register_tool(
+        tool_name=READ_TOOL_STR,
+        tool_description=READ_TOOL_DESC,
+        properties=[PARAM.FILE_PATH],
+        func=read_file,
+    )
 
-tools.register_tool(
-    tool_name=WRITE_TOOL_STR,
-    tool_description=WRITE_TOOL_DESC,
-    properties=[PARAM.FILE_PATH, PARAM.CONTENT],
-    func=write_file,
-)
+    tools.register_tool(
+        tool_name=WRITE_TOOL_STR,
+        tool_description=WRITE_TOOL_DESC,
+        properties=[PARAM.FILE_PATH, PARAM.CONTENT],
+        func=write_file,
+    )
 
-tools.register_tool(
-    tool_name=BASH_TOOL_STR,
-    tool_description=BASH_TOOL_DESC,
-    properties=[PARAM.COMMAND],
-    func=execute_bash,
-)
+    tools.register_tool(
+        tool_name=BASH_TOOL_STR,
+        tool_description=BASH_TOOL_DESC,
+        properties=[PARAM.COMMAND],
+        func=execute_bash,
+    )
 
+    tools.register_tool(
+        tool_name=SKILL_TOOL_STR,
+        tool_description=SKILL_TOOL_DESC,
+        required=[PARAM.NAME],
+        properties=[PARAM.NAME, PARAM.ARGS],
+        func=execute_skill,
+    )
+    return tools
 ######################## Tool External Response ###########################
 
 
