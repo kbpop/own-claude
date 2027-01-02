@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from openai import OpenAI
 
+    from app.lsp_client import LSPClient
+
 from collections.abc import Callable, Sequence
 
 from openai.types.chat import (
@@ -24,7 +26,7 @@ from helper.context import RunContext
 from helper.tools import ToolCall, global_tool_registration
 
 logger = logging.getLogger(__name__)
-tools = global_tool_registration() # init tools
+tools = global_tool_registration()  # init tools
 
 ######################## Custom Typing ########################
 
@@ -98,7 +100,11 @@ def agent_exec(
 
 
 def agent_loop(
-    *, client: OpenAI, messages: list[ChatCompletionMessageParam], model: str
+    *,
+    client: OpenAI,
+    messages: list[ChatCompletionMessageParam],
+    model: str,
+    lsp_client: LSPClient | None = None,
 ) -> None:
     """Run the agent loop until a final base response is received."""
     max_turns = 5
@@ -106,7 +112,12 @@ def agent_loop(
 
     def start_subagent(task: str) -> str:
         messages_sub_agent = [create_user_message(task)]
-        agent_loop(client=client, model=model, messages=messages_sub_agent)
+        agent_loop(
+            client=client,
+            model=model,
+            messages=messages_sub_agent,
+            lsp_client=lsp_client,
+        )
         content = messages_sub_agent[-1].get("content")
         return content if isinstance(content, str) else ""
 

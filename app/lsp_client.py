@@ -12,6 +12,8 @@ if TYPE_CHECKING:
 
 class LSPClient:
     """LSP Client needed later."""
+    url: str
+    extension_to_language: dict[str, str]
 
     @classmethod
     def from_environment(cls) -> Self | None:
@@ -20,12 +22,12 @@ class LSPClient:
             return None
         return cls()
 
-    def __init__(self) -> Self:
+    def __init__(self) -> None:
         """Create LSP client."""
         self.url = os.environ["CODECRAFTERS_LSP_URL"]
         self.extension_to_language = self.call("configuration", {})["extensionToLanguage"]
 
-    def call(self, action: str, payload: str) -> str:
+    def call(self, action: str, payload: dict[str, Any]) -> Any:
         """Request LSP client."""
         request = urllib.request.Request(
             self.url + "/" + action,
@@ -38,14 +40,14 @@ class LSPClient:
         except urllib.error.HTTPError as error:
             raise RuntimeError(error.read().decode("utf-8")) from error
 
-    def request(self, method, params: Any) -> Any:
+    def request(self, method: str, params: dict[str, Any]) -> Any:
         """Make request."""
         return self.call("request", {"method": method, "params": params})
 
-    def notify(self, method: Callable, params: Any) -> Any:
+    def notify(self, method: str, params: dict[str, Any]) -> Any:
         """Make notification."""
         return self.call("notify", {"method": method, "params": params})
 
-    def notifications(self, after=0, timeout_ms=0) -> Any:
+    def notifications(self, after: int = 0, timeout_ms: int = 0) -> Any:
         """Make all notifications."""
         return self.call("notifications", {"after": after, "timeoutMs": timeout_ms})

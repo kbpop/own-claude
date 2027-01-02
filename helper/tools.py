@@ -42,6 +42,10 @@ BASH_TOOL_DESC = "Execute a shell command"
 SKILL_TOOL_STR = "Skill"
 SKILL_TOOL_DESC = "Load a skill's instructions into the conversation"
 
+LSP_TOOL_STR = "LSP"
+LSP_TOOL_DESC = "Find where a symbol at a given file position is defined. Input line and character are one-based UTF-16; returned ranges are zero-based. Add 1 to each returned coordinate before reusing it as input."  # noqa: E501
+
+
 ######################## Tool Registry Class ########################
 
 
@@ -49,16 +53,26 @@ class PARAM(StrEnum):
     """Parameters for the tool functions."""
 
     FILE_PATH = "file_path"
+    FILEPATH = "filePath"
     CONTENT = "content"
     COMMAND = "command"
     NAME = "name"
     ARGS = "args"
 
+    # LSP Parameters
+    OPERATION = "operation"
+    LINE = "line"
+    CHARACTER = "character"
+
 
 PROPERTIES = {
     PARAM.FILE_PATH: {
         "type": "string",
-        "description": "The path of the file to write to",
+        "description": "The path of the file",
+    },
+    PARAM.FILEPATH: {
+        "type": "string",
+        "description": "Absolute path, or a path relative to the agent's current working directory.",  # noqa: E501
     },
     PARAM.CONTENT: {
         "type": "string",
@@ -72,6 +86,17 @@ PROPERTIES = {
     PARAM.ARGS: {
         "type": "string",
         "description": "Optional arguments for the skill",
+    },
+    PARAM.OPERATION: {"type": "string", "enum": ["goToDefinition"]},
+    PARAM.LINE: {
+        "type": "integer",
+        "minimum": 1,
+        "description": "1-based line number of the symbol.",
+    },
+    PARAM.CHARACTER: {
+        "type": "integer",
+        "minimum": 1,
+        "description": "1-based character offset in UTF-16 code units (same as character count for ASCII).",  # noqa: E501
     },
 }
 
@@ -201,6 +226,7 @@ class ToolRegistry:
 
 ######################## Tool Function Implmentation ###########################
 
+
 @validate_call(config=ConfigDict(strict=True))
 def read_file(*, file_path: str) -> str:
     """Read File."""
@@ -233,7 +259,7 @@ def execute_skill(
     if (skill := Skills.get_skill(name)) is None:
         return f"Error: Skill '{name}' does not exist."
 
-    replaced_body =skill.replace_body_args(skill.body, args)
+    replaced_body = skill.replace_body_args(skill.body, args)
 
     if skill.context == FORK:
         return ctx.run_agent(replaced_body)
@@ -241,7 +267,21 @@ def execute_skill(
     return replaced_body
 
 
+@validate_call(config=ConfigDict(strict=True))
+def execute_lsp(
+    *,
+    ctx: RunContext,
+    operation: str,
+    filePath: str,
+    line: int,
+    character: int,
+) -> str:
+    """Execute LSP operation."""
+    return "LSP is not implemented yet"
+
+
 ######################## Tool Registration ###########################
+
 
 def global_tool_registration() -> ToolRegistry:
     """Contains the tool registration config."""
@@ -275,7 +315,21 @@ def global_tool_registration() -> ToolRegistry:
         properties=[PARAM.NAME, PARAM.ARGS],
         func=execute_skill,
     )
+
+    tools.register_tool(
+        tool_name=LSP_TOOL_STR,
+        tool_description=LSP_TOOL_DESC,
+        properties=[
+            PARAM.OPERATION,
+            PARAM.FILEPATH,
+            PARAM.LINE,
+            PARAM.CHARACTER,
+        ],
+        func=execute_lsp,
+    )
     return tools
+
+
 ######################## Tool External Response ###########################
 
 
