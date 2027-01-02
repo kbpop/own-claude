@@ -7,6 +7,7 @@ import pytest
 
 from helper.tools import (
     BASH_TOOL_STR,
+    LSP_TOOL_STR,
     PARAM,
     READ_TOOL_STR,
     SKILL_TOOL_STR,
@@ -105,6 +106,10 @@ def test_tool_context_detection_pure() -> None:
         (WRITE_TOOL_STR, [PARAM.FILE_PATH, PARAM.CONTENT]),
         (BASH_TOOL_STR, [PARAM.COMMAND]),
         (SKILL_TOOL_STR, [PARAM.NAME]),
+        (
+            LSP_TOOL_STR,
+            [PARAM.OPERATION, PARAM.FILEPATH, PARAM.LINE, PARAM.CHARACTER],
+        ),
     ],
 )
 def test_exec_tool(tool_name: str, param: list[PARAM]) -> None:

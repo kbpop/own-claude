@@ -181,4 +181,5 @@ class SkillRegistry:
 
         return "\n".join(skills_msg)
 
+
 Skills = SkillRegistry.from_dir()
