@@ -129,6 +129,10 @@ def create_tool_function(
 
     return {"type": FUNCTION_TYPE, "function": cast("FunctionDefinition", func)}
 
+def tool_wants_ctx(func: Callable[..., str]) -> bool:
+    """Check if tool func requires context."""
+    params = list(inspect.signature(func).parameters.values())
+    return any(p.annotation == "RunContext" for p in params)
 
 def tool_wants_ctx(func: Callable[..., str]) -> bool:
     """Check if tool func requires context."""
